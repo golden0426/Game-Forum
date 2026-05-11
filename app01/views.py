@@ -484,37 +484,36 @@ def user_delete(request, nid):
 
 # 修改：评分相关视图函数 - 改为基于Game模型
 def rate_game(request, game_id):
-    """给游戏评分"""
+    """给游戏评分并评价"""
     if not request.session.get('info'):
         return JsonResponse({'status': False, 'msg': '请先登录'})
 
     user_id = request.session['info']['id']
     try:
         rating_value = float(request.POST.get('rating', 0))
+        comment_text = request.POST.get('comment', '').strip()
         if rating_value < 0 or rating_value > 10:
             return JsonResponse({'status': False, 'msg': '评分必须在0-10之间'})
+        if not comment_text:
+            return JsonResponse({'status': False, 'msg': '请填写评价内容'})
 
-        # 获取游戏
         game = get_object_or_404(Game, id=game_id)
 
-        # 创建或更新评分
         rating_obj, created = models.GameRating.objects.update_or_create(
             user_id=user_id,
             game=game,
-            defaults={'rating': Decimal(str(rating_value))}
+            defaults={'rating': Decimal(str(rating_value)), 'comment': comment_text}
         )
 
-        # 计算新的平均评分
         avg_rating = models.GameRating.objects.filter(game=game).aggregate(Avg('rating'))['rating__avg']
 
-        # 更新游戏的平均评分和评分人数
         game.avg_rating = Decimal(str(round(avg_rating or 0, 1)))
         game.rating_count = models.GameRating.objects.filter(game=game).count()
         game.save()
 
         return JsonResponse({
             'status': True,
-            'msg': '评分成功',
+            'msg': '评价成功',
             'rating': float(rating_value),
             'avg_rating': round(avg_rating or 0, 1),
             'rating_count': models.GameRating.objects.filter(game=game).count()
@@ -625,11 +624,13 @@ def game_rating_detail(request, game_id):
 
     # 获取用户评分信息
     user_rating = None
+    user_comment = ''
     if request.session.get('info'):
         user_id = request.session['info']['id']
         user_rating_obj = ratings.filter(user_id=user_id).first()
         if user_rating_obj:
             user_rating = float(user_rating_obj.rating)
+            user_comment = user_rating_obj.comment or ''
 
     # 检查用户是否为管理员（用于显示编辑按钮）
     is_admin = request.session.get('admin') is not None
@@ -639,10 +640,11 @@ def game_rating_detail(request, game_id):
         'avg_rating': round(avg_rating or 0, 1) if avg_rating else 0.0,
         'rating_count': rating_count,
         'user_rating': user_rating,
-        'all_ratings': ratings.order_by('-created_at')[:20],  # 显示最近20个评分
+        'user_comment': user_comment,
+        'all_ratings': ratings.order_by('-created_at')[:20],
         'rating_distribution': rating_distribution,
         'title': f"{game.name} - 评分详情",
-        'is_admin': is_admin  # 传递管理员状态到模板
+        'is_admin': is_admin
     }
 
     return render(request, 'game_rating_detail.html', context)
@@ -852,6 +854,36 @@ def game_add(request):
     if request.method == 'GET':
         form = GameModelForm()
         return render(request, 'game_add.html', {'form': form})
+
+
+def user_search(request):
+    """搜索用户"""
+    search_query = request.GET.get('q', '').strip()
+    users = []
+    total_count = 0
+
+    if search_query:
+        from django.db.models import Q
+        users = models.UserInfo.objects.filter(
+            Q(name__icontains=search_query)
+        ).annotate(
+            post_count=Count('post')
+        ).order_by('-create_time')
+        total_count = users.count()
+
+        page_object = Pagination(request, users, page_size=12)
+        users = page_object.queryset
+    else:
+        page_object = None
+
+    context = {
+        'users': users,
+        'search_query': search_query,
+        'total_count': total_count,
+        'page_string': page_object.html() if page_object else '',
+        'title': '用户搜索'
+    }
+    return render(request, 'user_search.html', context)
 
     # 处理POST提交（含文件上传）
     form = GameModelForm(data=request.POST, files=request.FILES)  # 注意必须传入files参数

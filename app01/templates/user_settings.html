@@ -13,7 +13,7 @@
         font-family: 'Microsoft YaHei', Arial, sans-serif;
     }
 
-    .container {
+    .main-content.container {
         max-width: 900px;
         margin: 0 auto;
         padding: 20px;
@@ -263,7 +263,7 @@
                 <i class="fa fa-user" aria-hidden="true"></i> 个人信息
             </h3>
             <div class="section-content">
-                {% if user.avatar %}
+                {% if user.avatar and 'default' not in user.avatar.name %}
                     <img src="{{ user.avatar.url }}" alt="头像" class="avatar-preview">
                 {% else %}
                     <img src="{% static 'img/default.png' %}" alt="默认头像" class="avatar-preview">

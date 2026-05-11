@@ -105,7 +105,7 @@
                                 {% if field.value %}
                                     <img id="avatar-preview" src="{{ field.value.url }}" alt="头像预览" class="avatar-preview">
                                 {% else %}
-                                    <img id="avatar-preview" src="{% load static %}{% static 'img/default.png' %}" alt="头像预览" class="avatar-preview">
+                                    <img id="avatar-preview" src="{% static 'img/default.png' %}" alt="头像预览" class="avatar-preview">
                                 {% endif %}
                             </div>
                             <div class="avatar-upload">

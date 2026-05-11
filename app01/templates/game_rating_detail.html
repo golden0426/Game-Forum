@@ -14,7 +14,7 @@
         font-family: 'Microsoft YaHei', Arial, sans-serif;
     }
 
-    .container {
+    .main-content.container {
         max-width: 1000px;
         margin: 0 auto;
         padding: 20px;
@@ -166,6 +166,7 @@
         align-items: center;
         gap: 15px;
         margin-bottom: 15px;
+        flex-wrap: wrap;
     }
 
     .rating-stars-input {
@@ -188,6 +189,28 @@
         font-size: 18px;
         font-weight: bold;
         color: #333;
+    }
+
+    .comment-input-area {
+        margin-top: 15px;
+    }
+
+    .comment-textarea {
+        width: 100%;
+        min-height: 80px;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        resize: vertical;
+        font-family: inherit;
+        box-sizing: border-box;
+    }
+
+    .comment-textarea:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 3px rgba(52, 152, 219, 0.3);
     }
 
     .rating-distribution {
@@ -260,6 +283,9 @@
     .rating-text {
         margin-top: 8px;
         color: #666;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
     }
 
     .no-rating {
@@ -412,7 +438,7 @@
 
     <div class="rating-section">
         <h3 class="section-title">
-            评分
+            评价
             {% if is_admin %}
                 <div class="admin-actions">
                     <a href="/game/{{ game.id }}/edit/" class="admin-action-btn admin-edit-btn">编辑游戏</a>
@@ -437,8 +463,15 @@
             <div class="rating-display" id="rating-display">
                 {% if user_rating %}{{ user_rating }}{% else %}0.0{% endif %} 分
             </div>
-            <button id="submit-rating" class="btn btn-primary" style="padding: 8px 15px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer;">
-                {% if user_rating %}修改评分{% else %}提交评分{% endif %}
+        </div>
+
+        <div class="comment-input-area">
+            <textarea id="comment-textarea" class="comment-textarea" placeholder="请写下你对这款游戏的评价（必填，最多1000字）..." required>{{ user_comment }}</textarea>
+        </div>
+
+        <div style="margin-top: 15px;">
+            <button id="submit-rating" class="btn btn-primary" style="padding: 8px 20px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                {% if user_rating %}修改评价{% else %}提交评价{% endif %}
             </button>
         </div>
     </div>
@@ -474,7 +507,7 @@
     {% if all_ratings %}
         <div class="rating-section">
             <h3 class="section-title">
-                用户评分
+                用户评价
             </h3>
 
             <div class="all-ratings">
@@ -485,6 +518,9 @@
                             <span class="rating-user-rating">{{ rating.rating }} 分</span>
                             <span class="rating-date">{{ rating.created_at|date:"Y-m-d H:i" }}</span>
                         </div>
+                        {% if rating.comment %}
+                            <div class="rating-text">{{ rating.comment }}</div>
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>
@@ -492,9 +528,9 @@
     {% else %}
         <div class="rating-section">
             <h3 class="section-title">
-                用户评分
+                用户评价
             </h3>
-            <p>暂无用户评分</p>
+            <p>暂无用户评价</p>
         </div>
     {% endif %}
 
@@ -582,25 +618,32 @@ $(document).ready(function(){
             return;
         }
 
+        var comment = $('#comment-textarea').val().trim();
+        if (!comment) {
+            alert('请填写评价内容');
+            $('#comment-textarea').focus();
+            return;
+        }
+
         // 发送评分请求
         $.ajax({
             url: '/rate/game/' + currentGameId + '/',
             type: 'POST',
             data: {
                 'rating': rating,
+                'comment': $('#comment-textarea').val(),
                 'csrfmiddlewaretoken': getCookie('csrftoken')
             },
             success: function(response) {
                 if (response.status) {
-                    alert('评分成功！');
-                    // 刷新页面以显示最新评分
+                    alert('评价成功！');
                     location.reload();
                 } else {
                     alert(response.msg);
                 }
             },
             error: function() {
-                alert('评分失败，请稍后重试');
+                alert('评价失败，请稍后重试');
             }
         });
     });

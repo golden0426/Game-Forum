@@ -12,7 +12,7 @@
         background-size: cover;
     }
 
-    .container {
+    .main-content.container {
         max-width: 100%;
         padding-left: 15px;
         padding-right: 15px;
@@ -526,7 +526,7 @@
                     {% if queryset.author.avatar %}
                         <img src="{{ queryset.author.avatar.url }}" alt="头像" class="avatar">
                     {% else %}
-                        <img src="{% load static %}{% static 'img/default.png' %}" alt="默认头像" class="avatar">
+                        <img src="{{ MEDIA_URL }}avatars/default.png" alt="默认头像" class="avatar">
                     {% endif %}
                 </div>
                 <div>
@@ -630,7 +630,7 @@
                                         {% if c.user.avatar %}
                                             <img style="width: 100%" src="{{ c.user.avatar.url }}" class="avatar" alt="头像">
                                         {% else %}
-                                            <img style="width: 100%" src="{% load static %}{% static 'img/default.png' %}" class="avatar" alt="默认头像">
+                                            <img style="width: 100%" src="{% static 'img/default.png' %}" class="avatar" alt="默认头像">
                                         {% endif %}
                                     </div>
                                     <div class="user-info">

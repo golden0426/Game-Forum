@@ -38,7 +38,7 @@ class UserInfo(models.Model):
         null=True,
         blank=True,
         max_length=64,
-        default='../static/img/default.png'  # 设置默认头像
+        default='../static/img/default.png'
     )
 
     def __str__(self):
@@ -153,18 +153,19 @@ class PostLike(models.Model):
 # 修改：游戏评分模型 - 改为关联Game模型
 class GameRating(models.Model):
     user = models.ForeignKey(UserInfo, on_delete=models.CASCADE)
-    game = models.ForeignKey(Game, on_delete=models.CASCADE)  # 评分的游戏
+    game = models.ForeignKey(Game, on_delete=models.CASCADE)
     rating = models.DecimalField(
         verbose_name='评分',
         max_digits=3,
         decimal_places=1,
         validators=[MinValueValidator(Decimal('0.0')), MaxValueValidator(Decimal('10.0'))]
     )
+    comment = models.TextField(verbose_name='评价', max_length=1000, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('user', 'game')  # 确保用户对同一游戏只能评分一次
+        unique_together = ('user', 'game')
 
     def __str__(self):
         return f"{self.user.name} 对 {self.game.name} 评分: {self.rating}分"

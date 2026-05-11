@@ -102,4 +102,6 @@ urlpatterns = [
     # 修改密码
     path('user/<int:nid>/change_password/', views.change_password),
 
-]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # 用户搜索
+    path('user/search/', views.user_search, name='user_search'),
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

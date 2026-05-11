@@ -319,6 +319,81 @@
             color: #666;
             margin-top: 5px;
         }
+
+        /* 全局平滑滚动 */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* 全局滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+            transition: background 0.3s ease;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* 全局选中文字颜色 */
+        ::selection {
+            background: rgba(102, 126, 234, 0.3);
+            color: inherit;
+        }
+
+        /* 全局链接过渡 */
+        a {
+            transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        /* 全局按钮过渡 */
+        button, .btn {
+            transition: all 0.3s ease;
+        }
+
+        /* Footer 美化 */
+        .footer {
+            text-align: center;
+            padding: 25px 0;
+            margin-top: 40px;
+            border-top: none;
+            color: #bbb;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        .footer a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            color: #5dade2;
+        }
+
+        /* 页面淡入动画 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .main-content > * {
+            animation: fadeInUp 0.4s ease-out;
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -424,7 +499,7 @@
 
 <footer class="footer">
     <div class="container">
-        <p>© 2023 游戏论坛 - 所有权利保留</p>
+        <p>© 2023 游戏论坛 - 热爱游戏，分享快乐 &nbsp;|&nbsp; Made with <i class="fa fa-heart" style="color: #e74c3c;"></i></p>
     </div>
 </footer>
 

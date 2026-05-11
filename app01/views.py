@@ -336,6 +336,25 @@ def personal(request, nid):
     # 统计数据
     post_count = queryset.count()  # 帖子数量
 
+    # 粉丝数和关注数
+    followers_count = user.followers.count()
+    following_count = user.following.count()
+
+    # 获赞总数（用户所有帖子的点赞之和）
+    from django.db.models import Count, Sum
+    likes_agg = models.Post.objects.filter(author_id=nid).annotate(
+        like_count=Count('likes')
+    ).aggregate(total=Sum('like_count'))
+    likes_count = likes_agg['total'] or 0
+
+    # 当前登录用户是否已关注该用户
+    is_following = False
+    if request.session.get('info'):
+        current_user_id = request.session['info']['id']
+        is_following = models.UserFollow.objects.filter(
+            follower_id=current_user_id, followed_id=nid
+        ).exists()
+
     # 分页处理
     page_object = Pagination(request, queryset)
 
@@ -351,6 +370,10 @@ def personal(request, nid):
         'post_count': post_count,
         'user_info': user_info,
         'all_plates': all_plates,
+        'followers_count': followers_count,
+        'following_count': following_count,
+        'likes_count': likes_count,
+        'is_following': is_following,
     }
     return render(request, 'personal.html', context)
 
@@ -854,6 +877,75 @@ def game_add(request):
     if request.method == 'GET':
         form = GameModelForm()
         return render(request, 'game_add.html', {'form': form})
+
+
+def follow_user(request):
+    """关注/取关用户"""
+    if not request.session.get('info'):
+        return JsonResponse({'status': False, 'msg': '请先登录'})
+
+    if request.method != 'POST':
+        return JsonResponse({'status': False, 'msg': '请求方式错误'})
+
+    current_user_id = request.session['info']['id']
+    target_user_id = int(request.POST.get('user_id', 0))
+
+    if current_user_id == target_user_id:
+        return JsonResponse({'status': False, 'msg': '不能关注自己'})
+
+    try:
+        target_user = get_object_or_404(models.UserInfo, id=target_user_id)
+        existing = models.UserFollow.objects.filter(
+            follower_id=current_user_id, followed_id=target_user_id
+        )
+
+        if existing.exists():
+            existing.delete()
+            return JsonResponse({'status': True, 'action': 'unfollow', 'msg': '已取消关注'})
+        else:
+            models.UserFollow.objects.create(
+                follower_id=current_user_id,
+                followed_id=target_user_id
+            )
+            return JsonResponse({'status': True, 'action': 'follow', 'msg': '关注成功'})
+    except Exception as e:
+        return JsonResponse({'status': False, 'msg': f'操作失败: {str(e)}'})
+
+
+def followers_list(request, user_id):
+    """粉丝列表"""
+    user = get_object_or_404(models.UserInfo, id=user_id)
+    followers = models.UserFollow.objects.filter(followed=user).select_related('follower').order_by('-created_at')
+
+    page_object = Pagination(request, followers, page_size=20)
+
+    context = {
+        'title': f'{user.name} 的粉丝',
+        'list_type': 'followers',
+        'target_user': user,
+        'users': page_object.queryset,
+        'page_string': page_object.html(),
+        'total_count': followers.count(),
+    }
+    return render(request, 'follow_list.html', context)
+
+
+def following_list(request, user_id):
+    """关注列表"""
+    user = get_object_or_404(models.UserInfo, id=user_id)
+    following = models.UserFollow.objects.filter(follower=user).select_related('followed').order_by('-created_at')
+
+    page_object = Pagination(request, following, page_size=20)
+
+    context = {
+        'title': f'{user.name} 关注的人',
+        'list_type': 'following',
+        'target_user': user,
+        'users': page_object.queryset,
+        'page_string': page_object.html(),
+        'total_count': following.count(),
+    }
+    return render(request, 'follow_list.html', context)
 
 
 def user_search(request):

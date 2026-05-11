@@ -26,6 +26,7 @@
             bottom: 0;
             background: radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
                         radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 20%);
+            pointer-events: none;
         }
 
         .profile-container {
@@ -113,6 +114,48 @@
         .stat-label {
             font-size: 14px;
             color: rgba(255, 255, 255, 0.8);
+        }
+
+        .stat-clickable {
+            cursor: pointer;
+        }
+
+        .stat-clickable:hover {
+            cursor: pointer;
+        }
+
+        .follow-btn {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .follow-btn.not-following {
+            background: rgba(255, 255, 255, 0.95);
+            color: #667eea;
+        }
+
+        .follow-btn.not-following:hover {
+            background: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .follow-btn.following {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .follow-btn.following:hover {
+            background: rgba(231, 76, 60, 0.8);
+            border-color: #e74c3c;
         }
 
         .action-buttons {
@@ -422,18 +465,35 @@
             </div>
 
             <div class="stats-container">
-                <div class="stat-item">
+                <div class="stat-item stat-clickable" onclick="window.location.href='/personal/{{ user.id }}/'">
                     <div class="stat-value">{{ post_count }}</div>
                     <div class="stat-label">发布帖子</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-value">0</div>
-                    <div class="stat-label">获赞数</div>
+                    <div class="stat-value" style="color:#f39c12;">{{ likes_count }}</div>
+                    <div class="stat-label"><i class="fa fa-thumbs-up"></i> 获赞数</div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-value">0</div>
+                <div class="stat-item stat-clickable" onclick="window.location.href='/user/{{ user.id }}/followers/'">
+                    <div class="stat-value">{{ followers_count }}</div>
+                    <div class="stat-label">粉丝数</div>
+                </div>
+                <div class="stat-item stat-clickable" onclick="window.location.href='/user/{{ user.id }}/following/'">
+                    <div class="stat-value">{{ following_count }}</div>
                     <div class="stat-label">关注数</div>
                 </div>
+                {% if request.session.info %}
+                    {% if request.session.info.id != user.id %}
+                        <div class="stat-item">
+                            <button type="button" id="follow-btn"
+                                    class="follow-btn {% if is_following %}following{% else %}not-following{% endif %}"
+                                    data-user-id="{{ user.id }}"
+                                    data-csrf="{{ csrf_token }}"
+                                    data-following="{{ is_following|yesno:"true,false" }}">
+                                {% if is_following %}已关注{% else %}关注{% endif %}
+                            </button>
+                        </div>
+                    {% endif %}
+                {% endif %}
             </div>
         </div>
     </div>
@@ -465,19 +525,21 @@
 
                         <div class="post-meta">
                             <span><i class="fa fa-clock-o" aria-hidden="true"></i> {{ obj.datetime|date:"Y-m-d H:i" }}</span>
-                            <div class="post-actions">
-                                <a href="/post/{{ obj.id }}/edit/" class="post-action edit">
-                                    <i class="fa fa-edit" aria-hidden="true"></i> 编辑
-                                </a>
-                                <!-- 触发模态框的删除按钮 -->
-                                <button type="button" class="post-action delete"
-                                        data-toggle="modal" data-target="#deleteModal{{ obj.id }}">
-                                    <i class="fa fa-trash" aria-hidden="true"></i> 删除
-                                </button>
-                            </div>
+                            {% if request.session.info and request.session.info.id == user.id %}
+                                <div class="post-actions">
+                                    <a href="/post/{{ obj.id }}/edit/" class="post-action edit">
+                                        <i class="fa fa-edit" aria-hidden="true"></i> 编辑
+                                    </a>
+                                    <button type="button" class="post-action delete"
+                                            data-toggle="modal" data-target="#deleteModal{{ obj.id }}">
+                                        <i class="fa fa-trash" aria-hidden="true"></i> 删除
+                                    </button>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
 
+                    {% if request.session.info and request.session.info.id == user.id %}
                     <!-- 每个帖子对应的删除模态框 -->
                     <div class="modal fade" id="deleteModal{{ obj.id }}" tabindex="-1" role="dialog"
                          aria-labelledby="myModalLabel">
@@ -505,6 +567,7 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
                 {% endfor %}
             {% else %}
                 <!-- 空状态显示 -->
@@ -528,4 +591,45 @@
             </div>
         {% endif %}
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        $(document).on('click', '#follow-btn', function(e) {
+            e.preventDefault();
+            var btn = $(this);
+            var userId = btn.attr('data-user-id');
+            var csrfToken = btn.attr('data-csrf');
+            var isFollowing = btn.attr('data-following') === 'true';
+
+            if (isFollowing) {
+                if (!confirm('确定要取消关注该用户吗？')) {
+                    return;
+                }
+            }
+
+            btn.prop('disabled', true);
+
+            $.ajax({
+                url: '/user/follow/',
+                type: 'POST',
+                data: {
+                    user_id: userId,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function(response) {
+                    if (response.status) {
+                        location.reload();
+                    } else {
+                        alert(response.msg);
+                        btn.prop('disabled', false);
+                    }
+                },
+                error: function() {
+                    alert('操作失败，请稍后重试');
+                    btn.prop('disabled', false);
+                }
+            });
+        });
+    </script>
 {% endblock %}

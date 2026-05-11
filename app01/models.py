@@ -169,3 +169,18 @@ class GameRating(models.Model):
 
     def __str__(self):
         return f"{self.user.name} 对 {self.game.name} 评分: {self.rating}分"
+
+
+class UserFollow(models.Model):
+    """用户关注模型"""
+    follower = models.ForeignKey(UserInfo, on_delete=models.CASCADE, related_name='following', verbose_name='关注者')
+    followed = models.ForeignKey(UserInfo, on_delete=models.CASCADE, related_name='followers', verbose_name='被关注者')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='关注时间')
+
+    class Meta:
+        unique_together = ('follower', 'followed')
+        verbose_name = '用户关注'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f"{self.follower.name} 关注了 {self.followed.name}"

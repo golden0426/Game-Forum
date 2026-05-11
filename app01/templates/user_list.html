@@ -1,82 +1,445 @@
 {% extends 'layout.html' %}
+{% load static %}
 
 {% block title %}
-    用户列表
+    用户管理 - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+        background-size: cover;
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .main-content.container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .page-header {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 12px;
+        padding: 25px 30px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .page-header-left {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .page-icon {
+        width: 48px;
+        height: 48px;
+        background: linear-gradient(135deg, #3498db, #2980b9);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 22px;
+        box-shadow: 0 3px 10px rgba(52, 152, 219, 0.3);
+    }
+
+    .page-header h2 {
+        font-size: 22px;
+        color: #333;
+        margin: 0;
+        font-weight: bold;
+    }
+
+    .total-count {
+        font-size: 14px;
+        color: #999;
+        margin-top: 4px;
+    }
+
+    .user-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .user-list-item {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        transition: all 0.3s ease;
+    }
+
+    .user-list-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .user-list-item-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .user-avatar-link {
+        text-decoration: none;
+        flex-shrink: 0;
+    }
+
+    .user-list-avatar {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #e8eef3;
+        transition: border-color 0.3s ease;
+    }
+
+    .user-avatar-link:hover .user-list-avatar {
+        border-color: #3498db;
+    }
+
+    .user-list-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .user-name-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .user-list-name {
+        font-size: 16px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .gender-badge {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 10px;
+        font-weight: normal;
+    }
+
+    .gender-male {
+        background: #e8f4fd;
+        color: #2980b9;
+    }
+
+    .gender-female {
+        background: #fce4ec;
+        color: #c0392b;
+    }
+
+    .gender-other {
+        background: #f0f0f0;
+        color: #777;
+    }
+
+    .user-meta-tags {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .meta-tag {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: #888;
+    }
+
+    .meta-tag i {
+        color: #aaa;
+        font-size: 12px;
+    }
+
+    .post-count-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: linear-gradient(135deg, #3498db, #5dade2);
+        color: #fff;
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-weight: 500;
+    }
+
+    .user-list-item-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+        margin-left: 15px;
+    }
+
+    .btn-delete-user {
+        background: transparent;
+        border: 1px solid #e74c3c;
+        color: #e74c3c;
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        outline: none;
+    }
+
+    .btn-delete-user:hover {
+        background: #e74c3c;
+        color: #fff;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 60px 30px;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .no-results-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #ecf0f1, #dfe6e9);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 18px;
+        font-size: 32px;
+        color: #bdc3c7;
+    }
+
+    .no-results h4 {
+        color: #666;
+        margin-bottom: 8px;
+        font-size: 18px;
+    }
+
+    .no-results p {
+        color: #999;
+        font-size: 14px;
+    }
+
+    .pagination-container {
+        text-align: center;
+        margin-top: 25px;
+    }
+
+    .pagination > li > a,
+    .pagination > li > span {
+        position: relative;
+        float: left;
+        padding: 8px 14px;
+        margin-left: -1px;
+        line-height: 1.42857143;
+        color: #3498db;
+        text-decoration: none;
+        background-color: #fff;
+        border: 1px solid #ddd;
+        transition: all 0.2s ease;
+    }
+
+    .pagination > li > a:hover,
+    .pagination > li > span:hover {
+        background-color: #f5f5f5;
+        color: #2980b9;
+    }
+
+    .pagination > .active > a,
+    .pagination > .active > span {
+        z-index: 2;
+        color: #fff;
+        cursor: default;
+        background-color: #3498db;
+        border-color: #3498db;
+    }
+
+    .pagination > .disabled > a,
+    .pagination > .disabled > span {
+        color: #ccc;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+        .main-content.container {
+            padding: 12px;
+        }
+
+        .page-header {
+            padding: 18px 20px;
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .page-header-left {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .page-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+        }
+
+        .page-header h2 {
+            font-size: 18px;
+        }
+
+        .user-list-item {
+            padding: 14px 16px;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+        }
+
+        .user-list-item-left {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+        }
+
+        .user-name-wrapper {
+            justify-content: center;
+        }
+
+        .user-meta-tags {
+            justify-content: center;
+        }
+
+        .user-list-info {
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-list-item-right {
+            margin-left: 0;
+            justify-content: center;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-    <div class="container">
-        <div class="panel panel-default">
-            <div class="panel-heading">
-                <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
-                用户列表
-            </div>
-            <table class="table table-bordered">
-                <thead>
-                <tr>
-                    <th>id</th>
-                    <th>姓名</th>
-                    <th>密码</th>
-                    <th>年龄</th>
-                    <th>创建时间</th>
-                    <th>性别</th>
-                    <th>操作</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for obj in queryset %}
-                    <tr>
-                        <td>{{ obj.id }}</td>
-                        <td>{{ obj.name }}</td>
-                        <td>{{ obj.password }}</td>
-                        <td>{{ obj.age }}</td>
-                        <td>{{ obj.create_time|date:'Y-m-d' }}</td>
-                        <td>{{ obj.get_gender_display }}</td>
-                        <td>
-                            <!-- 触发模态框的按钮 -->
-                            <button type="button" class="btn btn-danger btn-xs"
-                                    data-toggle="modal"
-                                    data-target="#deleteModal{{ obj.id }}">
-                                删除
-                            </button>
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="page-icon">
+            <i class="fa fa-users-cog"></i>
+        </div>
+        <div>
+            <h2>用户管理</h2>
+            <div class="total-count">共 {{ queryset|length }} 条记录</div>
+        </div>
+    </div>
+</div>
 
-                            <!-- 每个用户单独的模态框 -->
-                            <div class="modal fade" id="deleteModal{{ obj.id }}" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
-                                <div class="modal-dialog" role="document">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                            <h4 class="modal-title" id="myModalLabel">确认删除</h4>
-                                        </div>
-                                        <div class="modal-body">
-                                            <p>您确定要删除用户 <strong>{{ obj.name }}</strong> 吗？</p>
-                                            <p class="text-danger"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
-                                                警告：删除后数据将无法恢复，请谨慎操作！</p>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-default" data-dismiss="modal">
-                                                <i class="fa fa-times" aria-hidden="true"></i> 取消
-                                            </button>
-                                            <a href="/user/{{ obj.id }}/delete/" class="btn btn-danger">
-                                                <i class="fa fa-trash" aria-hidden="true"></i> 确认删除
-                                            </a>
-                                        </div>
-                                    </div>
+{% if queryset %}
+    <div class="user-list">
+        {% for obj in queryset %}
+            <div class="user-list-item">
+                <div class="user-list-item-left">
+                    <a href="/personal/{{ obj.id }}/" class="user-avatar-link" title="{{ obj.name }}">
+                        {% if obj.avatar and 'default' not in obj.avatar.name %}
+                            <img src="{{ obj.avatar.url }}" alt="{{ obj.name }}" class="user-list-avatar">
+                        {% else %}
+                            <img src="{% static 'img/default.png' %}" alt="{{ obj.name }}" class="user-list-avatar">
+                        {% endif %}
+                    </a>
+                    <div class="user-list-info">
+                        <div class="user-name-wrapper">
+                            <span class="user-list-name">{{ obj.name }}</span>
+                            {% if obj.gender == 'male' %}
+                                <span class="gender-badge gender-male"><i class="fa fa-mars"></i> 男</span>
+                            {% elif obj.gender == 'female' %}
+                                <span class="gender-badge gender-female"><i class="fa fa-venus"></i> 女</span>
+                            {% else %}
+                                <span class="gender-badge gender-other"><i class="fa fa-genderless"></i> 未设置</span>
+                            {% endif %}
+                        </div>
+                        <div class="user-meta-tags">
+                            <span class="meta-tag"><i class="fa fa-birthday-cake"></i> {{ obj.age }}岁</span>
+                            <span class="meta-tag"><i class="fa fa-calendar"></i> {{ obj.create_time|date:'Y-m-d' }}</span>
+                            <span class="post-count-tag"><i class="fa fa-file-text"></i> {{ obj.post_set.count }} 帖子</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-list-item-right">
+                    <button type="button" class="btn-delete-user"
+                            data-toggle="modal"
+                            data-target="#deleteModal{{ obj.id }}">
+                        <i class="fa fa-trash"></i> 删除
+                    </button>
+
+                    <div class="modal fade" id="deleteModal{{ obj.id }}" tabindex="-1" role="dialog" aria-labelledby="myModalLabel{{ obj.id }}">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <h4 class="modal-title" id="myModalLabel{{ obj.id }}"><i class="fa fa-exclamation-triangle" style="color:#e74c3c"></i> 确认删除</h4>
+                                </div>
+                                <div class="modal-body">
+                                    <p style="font-size:15px;">您确定要删除用户 <strong>{{ obj.name }}</strong> 吗？</p>
+                                    <p class="text-danger" style="margin-top:10px;"><i class="fa fa-exclamation-circle"></i>
+                                        警告：删除后数据将无法恢复，请谨慎操作！</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-default" data-dismiss="modal">
+                                        <i class="fa fa-times"></i> 取消
+                                    </button>
+                                    <a href="/user/{{ obj.id }}/delete/" class="btn btn-danger">
+                                        <i class="fa fa-trash"></i> 确认删除
+                                    </a>
                                 </div>
                             </div>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
 
-        <nav aria-label="...">
+    {% if page_string %}
+        <div class="pagination-container">
             <ul class="pagination">
                 {{ page_string }}
             </ul>
-        </nav>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="no-results">
+        <div class="no-results-icon">
+            <i class="fa fa-users-slash"></i>
+        </div>
+        <h4>暂无用户数据</h4>
+        <p>目前还没有任何注册用户</p>
     </div>
+{% endif %}
 {% endblock %}

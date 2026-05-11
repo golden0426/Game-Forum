@@ -1,4 +1,5 @@
 {% extends 'layout.html' %}
+{% load static %}
 
 {% block title %}
     游戏论坛 - 首页
@@ -887,8 +888,7 @@
                                     <img src="{{ plate.image.url }}"
                                          alt="{{ plate.name }}">
                                 {% else %}
-                                    <!-- 默认图片 -->
-                                    <img src="../static/img/beijing.jpg"
+                                    <img src="{% static 'img/beijing.jpg' %}"
                                          alt="{{ plate.name }}">
                                 {% endif %}
                                 <span class="hot-plate-name">{{ plate.name }}</span>

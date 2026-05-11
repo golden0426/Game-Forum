@@ -1,0 +1,332 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+    用户搜索 - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+        background-size: cover;
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .main-content.container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .search-header {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 25px 30px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-header h2 {
+        font-size: 22px;
+        color: #333;
+        margin: 0 0 15px 0;
+        font-weight: bold;
+    }
+
+    .search-bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .search-bar input {
+        flex: 1;
+        padding: 10px 18px;
+        border: 2px solid #ddd;
+        border-radius: 25px;
+        font-size: 15px;
+        transition: border-color 0.3s ease;
+        outline: none;
+    }
+
+    .search-bar input:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+    }
+
+    .search-bar button {
+        padding: 10px 24px;
+        background: #3498db;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+    }
+
+    .search-bar button:hover {
+        background: #2980b9;
+    }
+
+    .search-info {
+        margin-top: 12px;
+        font-size: 13px;
+        color: #888;
+    }
+
+    .user-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 20px;
+    }
+
+    .user-card {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 12px;
+        padding: 25px 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+    .user-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    .user-avatar-wrapper {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 15px;
+    }
+
+    .user-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #e8e8e8;
+        transition: border-color 0.3s ease;
+    }
+
+    .user-card:hover .user-avatar {
+        border-color: #3498db;
+    }
+
+    .user-name {
+        font-size: 17px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 6px;
+    }
+
+    .user-meta {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        font-size: 12px;
+        color: #999;
+        margin-bottom: 10px;
+    }
+
+    .user-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .user-signature {
+        font-size: 13px;
+        color: #777;
+        line-height: 1.5;
+        max-height: 40px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        word-break: break-word;
+    }
+
+    .admin-badge {
+        display: inline-block;
+        background: #e74c3c;
+        color: white;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: 5px;
+        vertical-align: middle;
+    }
+
+    .gender-male {
+        color: #3498db;
+    }
+
+    .gender-female {
+        color: #e91e63;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 60px 30px;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .no-results i {
+        font-size: 56px;
+        color: #ccc;
+        margin-bottom: 15px;
+    }
+
+    .no-results h4 {
+        color: #666;
+        margin-bottom: 8px;
+        font-size: 18px;
+    }
+
+    .no-results p {
+        color: #999;
+        font-size: 14px;
+    }
+
+    .pagination-container {
+        text-align: center;
+        margin-top: 25px;
+    }
+
+    .pagination {
+        display: inline-flex;
+        padding-left: 0;
+        margin: 0;
+        border-radius: 4px;
+    }
+
+    .pagination > li > a,
+    .pagination > li > span {
+        position: relative;
+        float: left;
+        padding: 8px 14px;
+        margin-left: -1px;
+        line-height: 1.42857143;
+        color: #3498db;
+        text-decoration: none;
+        background-color: #fff;
+        border: 1px solid #ddd;
+        transition: all 0.2s ease;
+    }
+
+    .pagination > li > a:hover,
+    .pagination > li > span:hover {
+        background-color: #f5f5f5;
+        border-color: #ddd;
+    }
+
+    .pagination > .active > a,
+    .pagination > .active > span {
+        z-index: 2;
+        color: #fff;
+        cursor: default;
+        background-color: #3498db;
+        border-color: #3498db;
+    }
+
+    @media (max-width: 768px) {
+        .user-grid {
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .search-header {
+            padding: 20px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .user-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="search-header">
+    <h2><i class="fa fa-search"></i> 用户搜索</h2>
+    <form method="get" action="/user/search/" class="search-bar">
+        <input type="text" name="q" value="{{ search_query }}" placeholder="输入用户名搜索..." autofocus>
+        <button type="submit"><i class="fa fa-search"></i> 搜索</button>
+    </form>
+    {% if search_query %}
+        <div class="search-info">
+            搜索 "{{ search_query }}" 共找到 <strong>{{ total_count }}</strong> 位用户
+        </div>
+    {% endif %}
+</div>
+
+{% if search_query %}
+    {% if users %}
+        <div class="user-grid">
+            {% for user in users %}
+                <a href="/personal/{{ user.id }}/" class="user-card">
+                    <div class="user-avatar-wrapper">
+                        {% if user.avatar and 'default' not in user.avatar.name %}
+                            <img src="{{ user.avatar.url }}" alt="{{ user.name }}" class="user-avatar">
+                        {% else %}
+                            <img src="{% static 'img/default.png' %}" alt="{{ user.name }}" class="user-avatar">
+                        {% endif %}
+                    </div>
+                    <div class="user-name">
+                        {{ user.name }}
+                        {% if user.is_admin == 2 %}
+                            <span class="admin-badge">管理员</span>
+                        {% endif %}
+                    </div>
+                    <div class="user-meta">
+                        <span class="user-meta-item">
+                            {% if user.gender == 1 %}
+                                <i class="fa fa-mars gender-male"></i> 男
+                            {% else %}
+                                <i class="fa fa-venus gender-female"></i> 女
+                            {% endif %}
+                        </span>
+                        <span class="user-meta-item">
+                            <i class="fa fa-pencil-square-o"></i> {{ user.post_count }} 帖子
+                        </span>
+                    </div>
+                    {% if user.signature %}
+                        <div class="user-signature">{{ user.signature }}</div>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+
+        {% if page_string %}
+            <div class="pagination-container">
+                <ul class="pagination">
+                    {{ page_string }}
+                </ul>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="no-results">
+            <i class="fa fa-user-times"></i>
+            <h4>未找到匹配的用户</h4>
+            <p>没有找到与 "{{ search_query }}" 相关的用户，请尝试其他关键词</p>
+        </div>
+    {% endif %}
+{% else %}
+    <div class="no-results">
+        <i class="fa fa-search"></i>
+        <h4>搜索用户</h4>
+        <p>请在上方搜索框中输入用户名进行搜索</p>
+    </div>
+{% endif %}
+{% endblock %}

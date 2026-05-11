@@ -104,4 +104,9 @@ urlpatterns = [
 
     # 用户搜索
     path('user/search/', views.user_search, name='user_search'),
+
+    # 关注功能
+    path('user/follow/', views.follow_user, name='follow_user'),
+    path('user/<int:user_id>/followers/', views.followers_list, name='followers_list'),
+    path('user/<int:user_id>/following/', views.following_list, name='following_list'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

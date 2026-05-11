@@ -1,0 +1,80 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    访问错误 - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .error-container {
+            max-width: 600px;
+            margin: 80px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .error-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            background-color: #f2dede;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-icon i {
+            font-size: 40px;
+            color: #a94442;
+        }
+
+        .error-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .error-message {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="error-container">
+            <div class="error-icon">
+                <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+            </div>
+            
+            <h1 class="error-title">访问错误</h1>
+            
+            <p class="error-message">
+                您没有权限编辑其他用户的信息<br>
+                您只能编辑自己的个人资料
+            </p>
+            
+            <div class="action-buttons">
+                <a href="/personal/{{ request.session.info.id }}/" class="btn btn-primary">
+                    <i class="fa fa-user" aria-hidden="true"></i> 前往我的个人中心
+                </a>
+                <a href="/home/" class="btn btn-default">
+                    <i class="fa fa-home" aria-hidden="true"></i> 返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

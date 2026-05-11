@@ -1,0 +1,686 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% load math_extras %}  <!-- 加载自定义过滤器 -->
+
+{% block title %}
+    {{ game.name }} - 评分详情
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+        background-size: cover;
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .detail-header {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 30px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        display: flex;
+        gap: 30px;
+        align-items: center;
+    }
+
+    .detail-image {
+        width: 200px;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 8px;
+        flex-shrink: 0;
+    }
+
+    .detail-info {
+        flex: 1;
+    }
+
+    .detail-name {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 10px;
+    }
+
+    .detail-type {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 15px;
+    }
+
+    .detail-rating {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .large-rating {
+        font-size: 36px;
+        font-weight: bold;
+        color: #e74c3c;
+    }
+
+    .rating-stars-large {
+        display: flex;
+        gap: 3px;
+    }
+
+    .star-large {
+        font-size: 20px;
+        color: #ddd;
+    }
+
+    .star-large.filled {
+        color: #ffc107;
+    }
+
+    .rating-count {
+        font-size: 14px;
+        color: #999;
+    }
+
+    .detail-description {
+        color: #666;
+        line-height: 1.6;
+        margin-top: 15px;
+    }
+
+    .detail-meta {
+        display: flex;
+        gap: 20px;
+        margin-top: 15px;
+        color: #666;
+        font-size: 14px;
+    }
+
+    .detail-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .rating-section {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-title .admin-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .admin-action-btn {
+        padding: 5px 10px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .admin-edit-btn {
+        background-color: #3498db;
+        color: white;
+        border: 1px solid #3498db;
+    }
+
+    .admin-edit-btn:hover {
+        background-color: #2980b9;
+    }
+
+    .admin-delete-btn {
+        background-color: #e74c3c;
+        color: white;
+        border: 1px solid #e74c3c;
+    }
+
+    .admin-delete-btn:hover {
+        background-color: #c0392b;
+    }
+
+    .rating-input {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .rating-stars-input {
+        display: flex;
+        gap: 5px;
+    }
+
+    .star-input {
+        font-size: 24px;
+        color: #ddd;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+
+    .star-input:hover, .star-input.active {
+        color: #ffc107;
+    }
+
+    .rating-display {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .rating-distribution {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .distribution-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .distribution-star {
+        font-size: 16px;
+        color: #ffc107;
+    }
+
+    .distribution-bar {
+        flex: 1;
+        height: 10px;
+        background: #eee;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    .distribution-progress {
+        height: 100%;
+        background: #3498db;
+        border-radius: 5px;
+    }
+
+    .distribution-count {
+        font-size: 12px;
+        color: #666;
+        min-width: 30px;
+        text-align: right;
+    }
+
+    .all-ratings {
+        margin-top: 20px;
+    }
+
+    .rating-item {
+        padding: 15px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        background: #fafafa;
+    }
+
+    .rating-user {
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .rating-user-rating {
+        color: #e74c3c;
+        font-weight: bold;
+    }
+
+    .rating-date {
+        font-size: 12px;
+        color: #999;
+    }
+
+    .rating-text {
+        margin-top: 8px;
+        color: #666;
+    }
+
+    .no-rating {
+        color: #999;
+        font-style: italic;
+    }
+
+    .delete-modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .delete-modal-content {
+        background-color: white;
+        margin: 15% auto;
+        padding: 20px;
+        border: none;
+        border-radius: 8px;
+        width: 300px;
+        text-align: center;
+    }
+
+    .delete-modal-buttons {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .delete-modal-buttons button {
+        padding: 8px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .delete-confirm-btn {
+        background-color: #e74c3c;
+        color: white;
+        border: 1px solid #e74c3c;
+    }
+
+    .delete-cancel-btn {
+        background-color: #95a5a6;
+        color: white;
+        border: 1px solid #95a5a6;
+    }
+
+    .back-to-list-btn {
+        background-color: #95a5a6;
+        color: white;
+        border: 1px solid #95a5a6;
+        padding: 8px 15px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .back-to-list-btn:hover {
+        background-color: #7f8c8d;
+    }
+
+    @media (max-width: 768px) {
+        .detail-header {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .detail-image {
+            width: 100%;
+            max-width: 200px;
+            height: 150px;
+        }
+
+        .section-title {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .admin-actions {
+            align-self: flex-end;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="detail-header">
+        {% if game.image %}
+            <img src="{{ game.image.url }}" alt="{{ game.name }}" class="detail-image">
+        {% else %}
+            <img src="https://via.placeholder.com/200x150/cccccc/666666?text={{ game.name }}" alt="{{ game.name }}" class="detail-image">
+        {% endif %}
+
+        <div class="detail-info">
+            <h1 class="detail-name">{{ game.name }}</h1>
+            <div class="detail-type">类型: {{ game.type.type }}</div>
+
+            <div class="detail-rating">
+                {% if avg_rating %}
+                    <div class="large-rating">{{ avg_rating }}</div>
+                    <div class="rating-stars-large">
+                        {% for i in "0123456789" %}
+                            {% if i|add:"0" < avg_rating|floatformat:"0"|add:"0" %}
+                                <span class="star-large filled">★</span>
+                            {% else %}
+                                <span class="star-large">☆</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="rating-count">{{ rating_count }}人评分</div>
+                {% else %}
+                    <div class="large-rating no-rating">暂无评分</div>
+                    <div class="rating-stars-large">
+                        {% for i in "0123456789" %}
+                            <span class="star-large">☆</span>
+                        {% endfor %}
+                    </div>
+                    <div class="rating-count">0人评分</div>
+                {% endif %}
+            </div>
+
+            <!-- 添加开发商和发行时间信息 -->
+            <div class="detail-meta">
+                {% if game.developer %}
+                    <div class="detail-meta-item">
+                        <i class="fa fa-building" aria-hidden="true"></i>
+                        <span>开发商: {{ game.developer }}</span>
+                    </div>
+                {% endif %}
+                {% if game.release_date %}
+                    <div class="detail-meta-item">
+                        <i class="fa fa-calendar" aria-hidden="true"></i>
+                        <span>发行时间: {{ game.release_date|date:"Y-m-d" }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="detail-description">{{ game.description }}</div>
+        </div>
+    </div>
+
+    <div class="rating-section">
+        <h3 class="section-title">
+            评分
+            {% if is_admin %}
+                <div class="admin-actions">
+                    <a href="/game/{{ game.id }}/edit/" class="admin-action-btn admin-edit-btn">编辑游戏</a>
+                    <button id="delete-game-btn" class="admin-action-btn admin-delete-btn">删除游戏</button>
+                </div>
+            {% endif %}
+        </h3>
+
+        <div class="rating-input">
+            <div class="rating-stars-input" id="rating-stars">
+                <span class="star-input" data-rating="1">★</span>
+                <span class="star-input" data-rating="2">★</span>
+                <span class="star-input" data-rating="3">★</span>
+                <span class="star-input" data-rating="4">★</span>
+                <span class="star-input" data-rating="5">★</span>
+                <span class="star-input" data-rating="6">★</span>
+                <span class="star-input" data-rating="7">★</span>
+                <span class="star-input" data-rating="8">★</span>
+                <span class="star-input" data-rating="9">★</span>
+                <span class="star-input" data-rating="10">★</span>
+            </div>
+            <div class="rating-display" id="rating-display">
+                {% if user_rating %}{{ user_rating }}{% else %}0.0{% endif %} 分
+            </div>
+            <button id="submit-rating" class="btn btn-primary" style="padding: 8px 15px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                {% if user_rating %}修改评分{% else %}提交评分{% endif %}
+            </button>
+        </div>
+    </div>
+
+    <div class="rating-section">
+        <h3 class="section-title">
+            评分分布
+        </h3>
+
+        {% if rating_distribution %}
+            <div class="rating-distribution">
+                {% for rating, count in rating_distribution.items %}
+                    {% if count > 0 %}
+                        <div class="distribution-item">
+                            <span class="distribution-star">{{ rating }}</span>
+                            <div class="distribution-bar">
+                                {% if rating_count > 0 %}
+                                    <div class="distribution-progress" style="width: {{ count|div:rating_count|mul:100|floatformat:"0" }}%;"></div>
+                                {% else %}
+                                    <div class="distribution-progress" style="width: 0%;"></div>
+                                {% endif %}
+                            </div>
+                            <span class="distribution-count">{{ count }}</span>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>暂无评分分布数据</p>
+        {% endif %}
+    </div>
+
+    {% if all_ratings %}
+        <div class="rating-section">
+            <h3 class="section-title">
+                用户评分
+            </h3>
+
+            <div class="all-ratings">
+                {% for rating in all_ratings %}
+                    <div class="rating-item">
+                        <div>
+                            <span class="rating-user">{{ rating.user.name }}</span>
+                            <span class="rating-user-rating">{{ rating.rating }} 分</span>
+                            <span class="rating-date">{{ rating.created_at|date:"Y-m-d H:i" }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <div class="rating-section">
+            <h3 class="section-title">
+                用户评分
+            </h3>
+            <p>暂无用户评分</p>
+        </div>
+    {% endif %}
+
+    <!-- 添加返回游戏列表按钮 -->
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="/ratings/" class="back-to-list-btn">返回游戏列表</a>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div id="deleteModal" class="delete-modal">
+    <div class="delete-modal-content">
+        <h4>确认删除</h4>
+        <p>确定要删除游戏 "{{ game.name }}" 吗？此操作不可恢复。</p>
+        <div class="delete-modal-buttons">
+            <button id="confirm-delete" class="delete-confirm-btn">确认删除</button>
+            <button id="cancel-delete" class="delete-cancel-btn">取消</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function(){
+    const currentUserId = {{ request.session.info.id|default:0 }};
+    const currentGameId = {{ game.id }};
+    const currentUserRating = {{ user_rating|default:"null" }};
+
+    // 保存当前用户评分，用于重置
+    let currentSelectedRating = currentUserRating || 0;
+
+    // 星级评分交互
+    $('.star-input').hover(
+        function() {
+            var rating = $(this).data('rating');
+            $('.star-input').each(function() {
+                if ($(this).data('rating') <= rating) {
+                    $(this).addClass('active');
+                } else {
+                    $(this).removeClass('active');
+                }
+            });
+            $('#rating-display').text(rating + '.0 分');
+        },
+        function() {
+            // 鼠标离开时恢复到当前选中的评分
+            resetStars(currentSelectedRating);
+        }
+    );
+
+    // 点击评分
+    $('.star-input').click(function() {
+        if (!currentUserId) {
+            alert('请先登录后再评分');
+            window.location.href = '/login/';
+            return;
+        }
+
+        var rating = $(this).data('rating') * 1.0; // 转换为浮点数
+        currentSelectedRating = rating; // 更新当前选中的评分
+        $('#rating-display').text(rating + ' 分');
+
+        // 高亮选中的星星
+        $('.star-input').each(function() {
+            if ($(this).data('rating') <= rating) {
+                $(this).addClass('active');
+            } else {
+                $(this).removeClass('active');
+            }
+        });
+    });
+
+    // 提交评分
+    $('#submit-rating').click(function() {
+        if (!currentUserId) {
+            alert('请先登录后再评分');
+            window.location.href = '/login/';
+            return;
+        }
+
+        var rating = parseFloat($('#rating-display').text().replace(' 分', ''));
+        if (rating <= 0) {
+            alert('请选择评分');
+            return;
+        }
+
+        // 发送评分请求
+        $.ajax({
+            url: '/rate/game/' + currentGameId + '/',
+            type: 'POST',
+            data: {
+                'rating': rating,
+                'csrfmiddlewaretoken': getCookie('csrftoken')
+            },
+            success: function(response) {
+                if (response.status) {
+                    alert('评分成功！');
+                    // 刷新页面以显示最新评分
+                    location.reload();
+                } else {
+                    alert(response.msg);
+                }
+            },
+            error: function() {
+                alert('评分失败，请稍后重试');
+            }
+        });
+    });
+
+    // 重置星星显示到指定评分
+    function resetStars(rating) {
+        if (rating && rating > 0) {
+            $('.star-input').each(function() {
+                if ($(this).data('rating') <= rating) {
+                    $(this).addClass('active');
+                } else {
+                    $(this).removeClass('active');
+                }
+            });
+            $('#rating-display').text(rating + ' 分');
+            currentSelectedRating = rating; // 更新当前选中的评分
+        } else {
+            // 如果用户未评分，清空所有星星并显示0.0分
+            $('.star-input').removeClass('active');
+            $('#rating-display').text('0.0 分');
+            currentSelectedRating = 0; // 更新当前选中的评分
+        }
+    }
+
+    // 获取CSRF Token
+    function getCookie(name) {
+        var cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                var cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // 初始化当前用户评分显示
+    resetStars(currentSelectedRating);
+
+    // 管理员删除游戏功能
+    $('#delete-game-btn').click(function() {
+        $('#deleteModal').show();
+    });
+
+    $('#cancel-delete').click(function() {
+        $('#deleteModal').hide();
+    });
+
+    $('#confirm-delete').click(function() {
+        // 发送删除请求
+        $.ajax({
+            url: '/game/{{ game.id }}/delete/',
+            type: 'POST',
+            data: {
+                'csrfmiddlewaretoken': getCookie('csrftoken')
+            },
+            success: function(response) {
+                if (response.status) {
+                    alert('游戏删除成功！');
+                    window.location.href = '/ratings/'; // 跳转到游戏评分列表页
+                } else {
+                    alert(response.msg);
+                }
+            },
+            error: function() {
+                alert('删除失败，请稍后重试');
+            }
+        });
+    });
+
+    // 点击模态框外部关闭模态框
+    $(window).click(function(event) {
+        if (event.target.id === 'deleteModal') {
+            $('#deleteModal').hide();
+        }
+    });
+});
+</script>
+{% endblock %}

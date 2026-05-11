@@ -1,0 +1,92 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    注册成功 - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .success-container {
+            max-width: 600px;
+            margin: 80px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            background-color: #dff0d8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .success-icon i {
+            font-size: 40px;
+            color: #5cb85c;
+        }
+
+        .success-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .success-message {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .tip-text {
+            margin-top: 25px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .tip-text a {
+            color: #337ab7;
+        }
+
+        .tip-text a:hover {
+            color: #23527c;
+            text-decoration: underline;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="success-container">
+            <div class="success-icon">
+                <i class="fa fa-check" aria-hidden="true"></i>
+            </div>
+            
+            <h1 class="success-title">注册成功！</h1>
+            
+            <p class="success-message">
+                欢迎加入我们的游戏论坛社区<br>
+                您现在可以开始探索游戏世界，参与讨论了。
+            </p>
+            
+            <div class="action-buttons">
+                <a href="/login/" class="btn btn-primary">
+                    <i class="fa fa-home" aria-hidden="true"></i> 前往登录
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

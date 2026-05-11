@@ -1,0 +1,1206 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    游戏论坛 - 首页
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('../static/img/beijing.jpg') no-repeat center center fixed;
+        background-size: cover;
+    }
+
+    .container {
+        max-width: 100%;
+        padding-left: 15px;
+        padding-right: 15px;
+        margin: 0 auto;
+    }
+
+    .main-content-wrapper {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .left-column {
+        flex: 3;
+    }
+
+    .right-column {
+        flex: 1;
+    }
+
+    /* 轮播图容器 */
+    .carousel-container {
+        margin-bottom: 30px;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        position: relative;
+    }
+
+    .carousel-inner .item img {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+    }
+
+    /* 轮播图标题覆盖层 */
+    .carousel-caption-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, rgba(0,0,0,0.7));
+        padding: 30px 20px 20px;
+        color: white;
+        text-align: left;
+    }
+
+    .carousel-caption-overlay h3 {
+        margin: 0 0 5px 0;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .carousel-caption-overlay p {
+        margin: 0;
+        opacity: 0.9;
+        font-size: 14px;
+    }
+
+    /* 侧边栏区域 */
+    .sidebar-section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .sidebar-section:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .sidebar-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #f0f0f0;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .sidebar-title i {
+        color: #3498db;
+        margin-right: 10px;
+        font-size: 16px;
+    }
+
+    .news-list, .event-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .news-item, .event-item {
+        padding: 12px 0;
+        border-bottom: 1px dashed #f0f0f0;
+        transition: background-color 0.2s ease;
+    }
+
+    .news-item:hover, .event-item:hover {
+        background-color: #f8f9fa;
+        padding-left: 8px;
+        border-left: 3px solid #3498db;
+    }
+
+    .news-item:last-child, .event-item:last-child {
+        border-bottom: none;
+    }
+
+    .news-title a, .event-title a {
+        color: #34495e;
+        transition: color 0.2s ease;
+        font-weight: 500;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .news-title a:hover, .event-title a:hover {
+        color: #3498db;
+        text-decoration: none;
+    }
+
+    .news-title, .event-title {
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+
+    .news-time, .event-time {
+        font-size: 12px;
+        color: #7f8c8d;
+    }
+
+    /* 板块导航样式 */
+    .plate-nav {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        margin-top: 20px;
+    }
+
+    .section-title {
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #f5f5f5;
+        font-size: 22px;
+        color: #2c3e50;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-title i {
+        color: #3498db;
+        margin-right: 8px;
+    }
+
+    .section-title .more-link {
+        font-size: 14px;
+        color: #3498db;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .section-title .more-link:hover {
+        color: #2980b9;
+        text-decoration: underline;
+    }
+
+    .plate-list {
+        margin: 0;
+        padding: 0;
+    }
+
+    .plate-item {
+        display: inline-block;
+        margin: 0 8px 8px 0;
+    }
+
+    .plate-item a {
+        display: inline-block;
+        padding: 8px 16px;
+        background: #f8f9fa;
+        color: #6c757d;
+        border-radius: 20px;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        border: 1px solid #e9ecef;
+    }
+
+    .plate-item a:hover, .plate-item a.active {
+        background: #3498db;
+        color: white;
+        text-decoration: none;
+        border-color: #3498db;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+    }
+
+    /* 热门板块网格布局 */
+    .hot-plate-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .hot-plate-item {
+        text-align: center;
+        border-radius: 12px;
+        overflow: hidden;
+        background: white;
+        padding: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border: 1px solid #f0f0f0;
+    }
+
+    .hot-plate-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        border-color: #3498db;
+    }
+
+    .hot-plate-item a {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .hot-plate-item img {
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        transition: transform 0.3s ease;
+    }
+
+    .hot-plate-item:hover img {
+        transform: scale(1.05);
+    }
+
+    .hot-plate-name {
+        color: #2c3e50;
+        font-weight: 600;
+        font-size: 16px;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    .hot-plate-count {
+        display: block;
+        font-size: 13px;
+        color: #7f8c8d;
+        margin-top: 5px;
+    }
+
+    /* 帖子列表样式 */
+    .post-item {
+        padding: 25px;
+        border: 1px solid #f0f0f0;
+        border-radius: 12px;
+        margin-bottom: 18px;
+        background: white;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .post-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        border-color: #e0e7ff;
+    }
+
+    .post-item.new-post {
+        border-left: 4px solid #3498db;
+    }
+
+    .post-item.hot-post {
+        border-left: 4px solid #e74c3c;
+    }
+
+    .post-title {
+        margin-bottom: 12px;
+    }
+
+    .post-title a {
+        font-size: 18px;
+        font-weight: 600;
+        transition: color 0.2s ease;
+        color: #2c3e50;
+        display: block;
+    }
+
+    .post-title a:hover {
+        color: #3498db;
+        text-decoration: none;
+    }
+
+    .post-content {
+        color: #666;
+        line-height: 1.7;
+        margin-bottom: 15px;
+        font-size: 14px;
+    }
+
+    .post-meta {
+        color: #7f8c8d;
+        font-size: 13px;
+        margin-top: 15px;
+        padding-top: 12px;
+        border-top: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .post-meta span {
+        margin-right: 20px;
+        display: flex;
+        align-items: center;
+    }
+
+    .post-meta i {
+        margin-right: 5px;
+        font-size: 12px;
+    }
+
+    .post-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .post-like, .post-comment, .post-share {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 15px;
+        background: #f8f9fa;
+        color: #6c757d;
+        font-size: 12px;
+        transition: all 0.2s ease;
+        border: 1px solid #e9ecef;
+    }
+
+    .post-like:hover, .post-comment:hover, .post-share:hover {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+    }
+
+    .post-like.liked {
+        background: #e74c3c;
+        color: white;
+        border-color: #e74c3c;
+    }
+
+    /* 搜索容器 */
+    .search-container {
+        position: relative;
+        width: 320px;
+    }
+
+    .search-container form {
+        display: flex;
+        align-items: center;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #999;
+        z-index: 1;
+        font-size: 14px;
+    }
+
+    .search-input {
+        padding: 8px 12px 8px 45px;
+        border-radius: 25px;
+        border: 2px solid #e9ecef;
+        font-size: 14px;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .search-button {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 6px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    .search-button:hover {
+        background: #2980b9;
+    }
+
+    /* 空状态样式 */
+    .empty-state {
+        text-align: center;
+        padding: 60px 0;
+        color: #999;
+    }
+
+    .empty-state i {
+        font-size: 60px;
+        margin-bottom: 20px;
+        color: #e0e0e0;
+    }
+
+    .empty-state h4 {
+        color: #666;
+        margin-bottom: 10px;
+    }
+
+    .empty-state p {
+        margin-bottom: 20px;
+        color: #888;
+    }
+
+    /* 分页样式 */
+    .pagination-container {
+        margin: 30px 0;
+        text-align: center;
+    }
+
+    .pagination {
+        display: inline-flex;
+        padding-left: 0;
+        margin: 0;
+        border-radius: 4px;
+    }
+
+    .pagination > li > a,
+    .pagination > li > span {
+        position: relative;
+        float: left;
+        padding: 8px 14px;
+        margin-left: -1px;
+        line-height: 1.42857143;
+        color: #3498db;
+        text-decoration: none;
+        background-color: #fff;
+        border: 1px solid #ddd;
+        transition: all 0.2s ease;
+    }
+
+    .pagination > li > a:hover,
+    .pagination > li > span:hover {
+        background-color: #f5f5f5;
+        border-color: #ddd;
+    }
+
+    .pagination > .active > a,
+    .pagination > .active > span {
+        z-index: 2;
+        color: #fff;
+        cursor: default;
+        background-color: #3498db;
+        border-color: #3498db;
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 768px) {
+        .container {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .main-content-wrapper {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hot-plate-container {
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        }
+
+        .search-container {
+            width: 100%;
+        }
+
+        .post-meta {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .post-actions {
+            width: 100%;
+            justify-content: flex-end;
+        }
+
+        .carousel-inner .item img {
+            height: 250px;
+        }
+
+        .carousel-caption-overlay h3 {
+            font-size: 18px;
+        }
+
+        .carousel-caption-overlay p {
+            font-size: 12px;
+        }
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 576px) {
+        .container {
+            padding-left: 5px;
+            padding-right: 5px;
+        }
+
+        .hot-plate-container {
+            grid-template-columns: 1fr;
+        }
+
+        .section-title {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .search-container {
+            width: 100%;
+        }
+    }
+
+    /* 加载动画 */
+    .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* 帖子类型标签 */
+    .post-type-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: bold;
+        margin-right: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .post-type-info {
+        background: #3498db;
+        color: white;
+    }
+
+    .post-type-activity {
+        background: #e74c3c;
+        color: white;
+    }
+
+    .post-type-discussion {
+        background: #9b59b6;
+        color: white;
+    }
+
+    .post-type-guide {
+        background: #2ecc71;
+        color: white;
+    }
+
+    /* 新增的游戏分类导航样式 - 已添加圆角 */
+    .game-category-nav {
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        border-bottom: 1px solid #e9ecef;
+        padding: 15px 0;
+        margin: 20px 0;
+        font-size: 14px;
+        border-radius: 12px; /* 添加圆角 */
+        overflow: hidden; /* 确保内容也遵循圆角 */
+    }
+
+    .game-category-nav h5 {
+        margin: 0 0 12px 0;
+        color: #343a40;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        font-size: 16px;
+        padding-left: 15px; /* 添加内边距以配合圆角 */
+        padding-right: 15px;
+    }
+
+    .game-category-nav h5 i {
+        margin-right: 8px;
+        color: #3498db;
+    }
+
+    .game-category-section {
+        margin-bottom: 15px;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .game-category-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .game-category-item {
+        position: relative;
+        display: inline-block;
+        padding: 6px 12px;
+        background: white;
+        border-radius: 20px;
+        transition: all 0.2s ease;
+        border: 1px solid #e9ecef;
+        text-align: center;
+        min-width: 80px;
+    }
+
+    .game-category-item:hover {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+    }
+
+    .game-category-item a {
+        text-decoration: none;
+        color: inherit;
+        font-weight: 500;
+        display: block;
+    }
+
+    .game-category-item span {
+        font-size: 11px;
+        color: #7f8c8d;
+        display: block;
+        margin-top: 2px;
+    }
+
+    .game-category-item.hot {
+        background: #e74c3c;
+        color: white;
+        border-color: #e74c3c;
+    }
+
+    .game-category-item.popular {
+        background: #2ecc71;
+        color: white;
+        border-color: #2ecc71;
+    }
+
+    .game-category-item.new {
+        background: #9b59b6;
+        color: white;
+        border-color: #9b59b6;
+    }
+
+    .game-category-item.recommended {
+        background: #f39c12;
+        color: white;
+        border-color: #f39c12;
+    }
+
+    /* 推荐游戏样式 */
+    .recommended-game-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background-color 0.2s ease;
+    }
+
+    .recommended-game-item:last-child {
+        border-bottom: none;
+    }
+
+    .recommended-game-item:hover {
+        background-color: #f8f9fa;
+        padding-left: 8px;
+        border-left: 3px solid #3498db;
+    }
+
+    .recommended-game-image {
+        width: 60px;
+        height: 60px;
+        border-radius: 8px;
+        object-fit: cover;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    .recommended-game-info {
+        flex: 1;
+    }
+
+    .recommended-game-name {
+        font-weight: 500;
+        color: #34495e;
+        margin-bottom: 3px;
+        font-size: 14px;
+    }
+
+    .recommended-game-rating {
+        display: flex;
+        align-items: center;
+        font-size: 12px;
+        color: #7f8c8d;
+    }
+
+    .recommended-game-rating i {
+        color: #f39c12;
+        margin-right: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div>
+    <!-- 游戏分类导航 -->
+    <div class="game-category-nav">
+        <!-- 手游 -->
+        <div class="game-category-section">
+            <h5><i class="fa fa-gamepad"></i> 手游</h5>
+            <ul class="game-category-list">
+                {% for plate in fixed_category_boards.手游 %}
+                <li class="game-category-item">
+                    <a href="/plate/{{ plate.id }}/">{{ plate.name }}</a>
+                </li>
+                {% empty %}
+                <li class="game-category-item">
+                    <a href="javascript:;">暂无板块</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 网游 -->
+        <div class="game-category-section">
+            <h5><i class="fa fa-gamepad"></i> 网游</h5>
+            <ul class="game-category-list">
+                {% for plate in fixed_category_boards.网游 %}
+                <li class="game-category-item">
+                    <a href="/plate/{{ plate.id }}/">{{ plate.name }}</a>
+                </li>
+                {% empty %}
+                <li class="game-category-item">
+                    <a href="javascript:;">暂无板块</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 单机 -->
+        <div class="game-category-section">
+            <h5><i class="fa fa-gamepad"></i> 单机</h5>
+            <ul class="game-category-list">
+                {% for plate in fixed_category_boards.单机 %}
+                <li class="game-category-item">
+                    <a href="/plate/{{ plate.id }}/">{{ plate.name }}</a>
+                </li>
+                {% empty %}
+                <li class="game-category-item">
+                    <a href="javascript:;">暂无板块</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="main-content-wrapper">
+        <!-- 左侧主内容区 -->
+        <div class="left-column">
+            <!-- 轮播图 -->
+            <div class="carousel-container">
+                <div id="carousel-example-generic" class="carousel slide" data-ride="carousel" data-interval="5000">
+                    <!-- 轮播图指示器 -->
+                    <ol class="carousel-indicators">
+                        <li data-target="#carousel-example-generic" data-slide-to="0" class="active"></li>
+                        <li data-target="#carousel-example-generic" data-slide-to="1"></li>
+                        <li data-target="#carousel-example-generic" data-slide-to="2"></li>
+                    </ol>
+
+                    <div class="carousel-inner" role="listbox">
+                        <div class="item active">
+                            <img src="../static/img/1.jpg"
+                                 alt="游戏论坛推荐内容" class="img-responsive">
+                            <div class="carousel-caption-overlay">
+                                <h3>热门游戏资讯</h3>
+                                <p>第一时间获取最新游戏动态和攻略</p>
+                            </div>
+                        </div>
+                        <div class="item">
+                            <img src="../static/img/2.jpg"
+                                 alt="游戏论坛推荐内容" class="img-responsive">
+                            <div class="carousel-caption-overlay">
+                                <h3>社区活动中心</h3>
+                                <p>参与精彩活动，赢取丰厚奖励</p>
+                            </div>
+                        </div>
+                        <div class="item">
+                            <img src="../static/img/3.jpg"
+                                 alt="游戏论坛推荐内容" class="img-responsive">
+                            <div class="carousel-caption-overlay">
+                                <h3>攻略交流平台</h3>
+                                <p>与高手交流心得，共同进步</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 轮播控制按钮 -->
+                    <a class="left carousel-control" href="#carousel-example-generic" role="button"
+                       data-slide="prev">
+                        <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+                        <span class="sr-only">Previous</span>
+                    </a>
+                    <a class="right carousel-control" href="#carousel-example-generic" role="button"
+                       data-slide="next">
+                        <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+                        <span class="sr-only">Next</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 热门板块导航 -->
+            <div class="plate-nav">
+                <div class="section-title">
+                    <div>
+                        <i class="fa fa-th-large"></i> 热门板块
+                    </div>
+                    <a href="/plate/list/" class="more-link">
+                        更多板块 <i class="fa fa-angle-right"></i>
+                    </a>
+                </div>
+                <div class="hot-plate-container">
+                    {% for plate in hot_plates %}
+                        <div class="hot-plate-item">
+                            <a href="/plate/{{ plate.id }}/">
+                                {% if plate.image and plate.image.url %}
+                                    <img src="{{ plate.image.url }}"
+                                         alt="{{ plate.name }}">
+                                {% else %}
+                                    <!-- 默认图片 -->
+                                    <img src="../static/img/beijing.jpg"
+                                         alt="{{ plate.name }}">
+                                {% endif %}
+                                <span class="hot-plate-name">{{ plate.name }}</span>
+                                <span class="hot-plate-count">帖子数: {{ plate.post_count }}</span>
+                            </a>
+                        </div>
+                    {% empty %}
+                        <div class="empty-state" style="grid-column: 1 / -1;">
+                            <i class="fa fa-th-large"></i>
+                            <p>暂无热门板块</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="plate-nav">
+                <!-- 帖子列表标题栏 -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3 style="margin: 0;">
+                        <i class="fa fa-fire" aria-hidden="true"></i> 最新帖子
+                    </h3>
+
+                    <!-- 搜索框 -->
+                    <div class="search-container">
+                        <form action="" method="get" style="display: flex; align-items: center;">
+                            <span class="search-icon">
+                                <i class="fa fa-search"></i>
+                            </span>
+                            <input type="text" name="q" class="search-input" placeholder="搜索帖子..."
+                                   value="{{ search_data }}">
+                            <button type="submit" class="search-button">
+                                <i class="fa fa-search"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 帖子列表内容 -->
+                <div class="post-list">
+                    {% if queryset %}
+                        {% for obj in queryset %}
+                            <div class="post-item {% if obj.datetime|timesince|slice:":2" <= "1 " %}new-post{% elif obj.comment_count >= 10 %}hot-post{% endif %}">
+                                <!-- 帖子类型标签 -->
+                                {% if obj.type.type == "资讯" %}
+                                    <span class="post-type-badge post-type-info">资讯</span>
+                                {% elif obj.type.type == "活动" %}
+                                    <span class="post-type-badge post-type-activity">活动</span>
+                                {% elif obj.type.type == "杂谈" %}
+                                    <span class="post-type-badge post-type-discussion">杂谈</span>
+                                {% elif obj.type.type == "攻略" %}
+                                    <span class="post-type-badge post-type-guide">攻略</span>
+                                {% endif %}
+
+                                <div class="post-title">
+                                    <a href="/post/{{ obj.id }}/details/" class="text-primary">{{ obj.title }}</a>
+                                </div>
+
+                                <!-- 板块标签 -->
+                                <div style="margin: 8px 0;">
+                                    <a href="/plate/{{ obj.plate.id }}/">
+                                        <span style="padding: 5px 12px;
+                                              background: #f8f9fa;
+                                              color: #3498db;
+                                              font-size: 12px;
+                                              border-radius: 15px;
+                                              text-decoration: none;
+                                              border: 1px solid #e9ecef;
+                                              transition: all 0.2s ease;">
+                                            <i class="fa fa-tag" aria-hidden="true"
+                                               style="margin-right: 5px;"></i>{{ obj.plate.name }}
+                                        </span>
+                                    </a>
+                                </div>
+
+                                <div class="post-content">
+                                    {{ obj.text|truncatechars:60|linebreaks }}
+                                </div>
+
+                                <div class="post-meta">
+                                    <div>
+                                        <span><i class="fa fa-user" aria-hidden="true"></i>{{ obj.author.name }}</span>
+                                        <span><i class="fa fa-clock-o"
+                                                 aria-hidden="true"></i>{{ obj.datetime|date:"Y-m-d H:i" }}</span>
+                                        <span><i class="fa fa-comment-o"
+                                                 aria-hidden="true"></i>{{ obj.comment_count }} 评论</span>
+                                    </div>
+                                    <div class="post-actions">
+                                        <a href="/post/{{ obj.id }}/details/#comments" class="post-comment">
+                                            <i class="fa fa-comment"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fa fa-file-text-o" aria-hidden="true"></i>
+                            <h4>暂无帖子</h4>
+                            <p>快来发布第一条帖子吧~</p>
+                            {% if request.session.info %}
+                                <a href="/post/add/" class="btn btn-primary" style="margin-top: 15px; background: #3498db; border: none; padding: 10px 20px; border-radius: 25px;">
+                                    <i class="fa fa-pencil" aria-hidden="true"></i> 发布新帖
+                                </a>
+                            {% else %}
+                                <a href="/login/" class="btn btn-primary" style="margin-top: 15px; background: #3498db; border: none; padding: 10px 20px; border-radius: 25px;">
+                                    <i class="fa fa-sign-in" aria-hidden="true"></i> 登录后发布
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 分页控件 -->
+            {% if queryset and page_string %}
+                <div class="pagination-container">
+                    <nav aria-label="分页导航">
+                        <ul class="pagination">
+                            {{ page_string }}
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- 右侧边栏 -->
+        <div class="right-column">
+            <!-- 板块导航 -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <i class="fa fa-th-large"></i> 帖子类型
+                </div>
+                <div class="plate-list">
+                    <div class="plate-item">
+                        <a href="/home/" class="{% if not current_type_id %}active{% endif %}">全部帖子</a>
+                    </div>
+                    {% for gametype in all_gametype %}
+                        <div class="plate-item">
+                            <a href="/home/?type_id={{ gametype.id }}"
+                               class="{% if current_type_id and gametype.id|stringformat:"s" == current_type_id %}active{% endif %}">
+                                {{ gametype.type }}
+                            </a>
+                        </div>
+                    {% empty %}
+                        <div class="plate-item"><a href="javascript:;">暂无类型</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 推荐游戏 -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <i class="fa fa-star"></i> 推荐游戏
+                </div>
+                <div class="recommended-games-list">
+                    {% for game in recommended_games %}
+                        <div class="recommended-game-item">
+                            <a href="/ratings/{{ game.id }}/" style="display: flex; align-items: center; text-decoration: none; color: inherit; width: 100%;">
+                                {% if game.image %}
+                                    <img src="{{ game.image.url }}" alt="{{ game.name }}" class="recommended-game-image">
+                                {% else %}
+                                    <img src="../static/img/default.png" alt="{{ game.name }}" class="recommended-game-image">
+                                {% endif %}
+                                <div class="recommended-game-info">
+                                    <div class="recommended-game-name">{{ game.name }}</div>
+                                    <div class="recommended-game-rating">
+                                        <i class="fa fa-star"></i> {{ game.avg_rating|floatformat:1 }}
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    {% empty %}
+                        <div class="recommended-game-item">
+                            <div class="recommended-game-info">
+                                <div class="recommended-game-name">暂无推荐游戏</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 游戏资讯 -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <i class="fa fa-newspaper-o"></i> 游戏资讯
+                </div>
+                <div class="news-list">
+                    {% for infor in information %}
+                        <div class="news-item">
+                            <div class="news-title">
+                                <a href="/post/{{ infor.id }}/details">{{ infor.title | truncatechars:35 }}</a>
+                            </div>
+                            <div class="news-time">{{ infor.datetime|date:"m-d H:i" }}</div>
+                        </div>
+                    {% empty %}
+                        <div class="news-item">
+                            <div class="news-title">
+                                <a href="javascript:;">暂无资讯</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 近期活动 -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">
+                    <i class="fa fa-calendar"></i> 近期活动
+                </div>
+                <div class="event-list">
+                    {% for act in activity %}
+                        <div class="event-item">
+                            <div class="event-title">
+                                <a href="/post/{{ act.id }}/details">{{ act.title | truncatechars:35 }}</a>
+                            </div>
+                            <div class="event-time">{{ act.datetime|date:"m-d H:i" }}</div>
+                        </div>
+                    {% empty %}
+                        <div class="event-item">
+                            <div class="event-title">
+                                <a href="javascript:;">暂无活动</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 初始化轮播图
+    $(document).ready(function () {
+        $('.carousel').carousel();
+    });
+
+    // 点赞功能
+    function toggleLike(postId) {
+        if (!isLoggedIn()) {
+            if (confirm('您需要先登录才能点赞，是否前往登录？')) {
+                window.location.href = '/login/';
+            }
+            return false;
+        }
+
+        // 显示加载动画
+        var likeBtn = $('.post-like[data-post-id="' + postId + '"]');
+        likeBtn.addClass('loading');
+
+        $.ajax({
+            url: '/post/' + postId + '/like/',
+            type: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            success: function(response) {
+                if (response.status) {
+                    // 更新点赞状态
+                    likeBtn.toggleClass('liked');
+                    likeBtn.find('i').toggleClass('fa-heart fa-heart-o');
+                    // 更新点赞数
+                    var count = parseInt(likeBtn.text().trim()) || 0;
+                    if (response.action === 'like') {
+                        likeBtn.text(parseInt(count) + 1);
+                    } else {
+                        likeBtn.text(parseInt(count) - 1);
+                    }
+                } else {
+                    alert(response.msg);
+                }
+            },
+            error: function() {
+                alert('操作失败，请稍后重试');
+            },
+            complete: function() {
+                likeBtn.removeClass('loading');
+            }
+        });
+
+        return false; // 阻止默认链接跳转
+    }
+
+    // 检查用户是否已登录
+    function isLoggedIn() {
+        return {{ request.session.info|yesno:"true,false" }};
+    }
+
+    // 获取CSRF Token
+    function getCookie(name) {
+        var cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                var cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // 搜索框焦点效果
+    $(document).ready(function() {
+        $('.search-input').focus(function() {
+            $(this).parent().find('.search-button').css('background', '#2980b9');
+        }).blur(function() {
+            $(this).parent().find('.search-button').css('background', '#3498db');
+        });
+    });
+</script>
+{% endblock %}

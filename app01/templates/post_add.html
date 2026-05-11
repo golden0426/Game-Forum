@@ -1,0 +1,52 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    编写帖子
+{% endblock %}
+
+{% block content %}
+    <div class="container" style="margin-top: 20px; margin-bottom: 40px;">
+        <div class="row">
+            <!-- 限制表单宽度，居中显示 -->
+            <div class="col-md-8 col-md-offset-2">
+                <div class="panel panel-default" style="box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                    <div class="panel-heading" style="background-color: #f8f9fa; border-bottom: 1px solid #eee; padding: 15px;">
+                        <h3 class="panel-title" style="margin: 0; font-size: 18px;">
+                            <i class="fa fa-pencil-square-o" aria-hidden="true"></i> 新建帖子
+                        </h3>
+                    </div>
+                    <div class="panel-body" style="padding: 25px;">
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            {% for fields in form %}
+                                <div class="form-group" style="margin-bottom: 20px;">
+                                    <label for="{{ fields.id_for_label }}" style="display: block; margin-bottom: 8px; font-weight: 500;">
+                                        {{ fields.label }}
+                                        {% if fields.field.required %}
+                                            <span style="color: red;">*</span>
+                                        {% endif %}
+                                    </label>
+                                    {{ fields }}
+                                    {% if fields.errors.0 %}
+                                        <span style="color: red; display: inline-block; margin-top: 5px;">
+                                            <i class="fa fa-exclamation-circle" aria-hidden="true"></i> {{ fields.errors.0 }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+
+                            <div class="form-group" style="margin-top: 30px;">
+                                <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 16px;">
+                                    <i class="fa fa-check" aria-hidden="true"></i> 提交
+                                </button>
+                                <a href="/plate/{{ nid }}/" class="btn btn-default" style="margin-left: 10px; padding: 8px 20px; font-size: 16px;">
+                                    <i class="fa fa-arrow-left" aria-hidden="true"></i> 返回列表
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,695 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+    {{ queryset.title }} - 帖子详情
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+        background-size: cover;
+    }
+
+    .container {
+        max-width: 100%;
+        padding-left: 15px;
+        padding-right: 15px;
+        margin: 0 auto;
+    }
+
+    .post-detail-container {
+        max-width: 800px;
+        margin: 20px auto;
+        padding: 25px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f0f0;
+    }
+
+    .post-header {
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .post-title {
+        font-size: 28px;
+        margin-bottom: 15px;
+        color: #2c3e50;
+        line-height: 1.4;
+        font-weight: 600;
+    }
+
+    .post-meta {
+        color: #7f8c8d;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .post-meta span {
+        margin-right: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .post-content {
+        padding: 20px 0;
+        line-height: 1.8;
+        font-size: 16px;
+        color: #34495e;
+        min-height: 200px;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 20px;
+    }
+
+    .post-content p {
+        margin-bottom: 15px;
+    }
+
+    .post-actions {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+        text-align: right;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .post-plate {
+        display: inline-block;
+        padding: 6px 12px;
+        background: #e3f2fd;
+        color: #1976d2;
+        font-size: 13px;
+        border-radius: 20px;
+        text-decoration: none;
+        border: 1px solid #bbdefb;
+        margin-bottom: 15px;
+        transition: all 0.2s ease;
+        font-weight: 500;
+    }
+
+    .post-plate:hover {
+        background-color: #bbdefb;
+        color: #1565c0;
+        text-decoration: none;
+        transform: translateY(-1px);
+    }
+
+    .author-info {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+        padding: 15px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #3498db;
+    }
+
+    .author-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: #e0e0e0;
+        margin-right: 15px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .author-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .author-name {
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 16px;
+    }
+
+    .author-joined {
+        font-size: 13px;
+        color: #7f8c8d;
+    }
+
+    .btn-back {
+        margin-right: 10px;
+        background: #f8f9fa;
+        color: #6c757d;
+        border-color: #e9ecef;
+    }
+
+    .btn-back:hover {
+        background: #e9ecef;
+        color: #495057;
+    }
+
+    .comments-section {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid #eee;
+    }
+
+    .comments-title {
+        font-size: 20px;
+        margin-bottom: 20px;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .empty-comments {
+        text-align: center;
+        padding: 40px 0;
+        color: #95a5a6;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-top: 20px;
+    }
+
+    .empty-comments i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: #e0e0e0;
+    }
+
+    .comment-list {
+        margin-top: 20px;
+    }
+
+    .main-comment {
+        padding: 20px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        margin-bottom: 15px;
+        border: 1px solid #f0f0f0;
+        transition: all 0.2s ease;
+    }
+
+    .main-comment:hover {
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border-color: #3498db;
+    }
+
+    .comment-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .comment-avatar {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background-color: #e0e0e0;
+        margin-right: 12px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .comment-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .user-info .username {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-right: 8px;
+        font-size: 15px;
+    }
+
+    .user-info .comment-time {
+        font-size: 12px;
+        color: #95a5a6;
+    }
+
+    .comment-content {
+        color: #34495e;
+        line-height: 1.7;
+        margin-bottom: 15px;
+        padding-left: 57px; /* 与头像对齐 */
+        font-size: 15px;
+    }
+
+    /* 评论操作区布局 */
+    .comment-actions {
+        display: flex;
+        justify-content: space-between; /* 左右分布 */
+        padding-left: 57px; /* 与头像对齐 */
+        padding-right: 10px; /* 右侧留空 */
+        gap: 20px;
+        font-size: 14px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed #eee;
+    }
+
+    .comment-actions-left {
+        display: flex;
+        gap: 20px;
+    }
+
+    .comment-actions-right {
+        margin-left: auto; /* 推到右侧 */
+    }
+
+    .delete-btn {
+        color: #e74c3c;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s;
+        padding: 5px 10px;
+        border-radius: 4px;
+        background: #fdf2f2;
+        border: 1px solid #f5c6cb;
+    }
+
+    .delete-btn:hover {
+        color: #c0392b;
+        background-color: #f8d7da;
+        text-decoration: none;
+        border-color: #f1b0b7;
+    }
+
+    .action-btn {
+        color: #95a5a6;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        transition: color 0.2s;
+        padding: 5px 10px;
+        border-radius: 4px;
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+    }
+
+    .action-btn:hover {
+        color: #3498db;
+        background: #e3f2fd;
+        text-decoration: none;
+        border-color: #bbdefb;
+    }
+
+    .reply-content .reply-to {
+        color: #3498db;
+    }
+
+    /* 点赞按钮样式 */
+    .like-btn {
+        margin-right: 10px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    .like-btn.active {
+        background-color: #e8f5e9;
+        border-color: #4caf50;
+        color: #4caf50;
+    }
+
+    .like-btn:hover {
+        background-color: #e3f2fd;
+        border-color: #2196f3;
+        color: #2196f3;
+    }
+
+    .like-count {
+        font-weight: 600;
+    }
+
+    .comment-form {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .comment-form textarea {
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+        padding: 12px;
+        font-size: 15px;
+        transition: all 0.2s ease;
+    }
+
+    .comment-form textarea:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .comment-form .btn {
+        margin-top: 10px;
+        background: #3498db;
+        border-color: #3498db;
+        border-radius: 20px;
+        padding: 8px 20px;
+    }
+
+    .comment-form .btn:hover {
+        background: #2980b9;
+        border-color: #2980b9;
+    }
+
+    .alert {
+        border-radius: 8px;
+        border: none;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border-color: #3498db;
+    }
+
+    .btn-primary:hover {
+        background: #2980b9;
+        border-color: #2980b9;
+    }
+
+    .btn-default {
+        background: #f8f9fa;
+        color: #6c757d;
+        border-color: #e9ecef;
+    }
+
+    .btn-default:hover {
+        background: #e9ecef;
+        color: #495057;
+    }
+
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .btn-danger {
+        background: #e74c3c;
+        color: white;
+        border-color: #e74c3c;
+    }
+
+    .btn-danger:hover {
+        background: #c0392b;
+        border-color: #c0392b;
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+        .post-detail-container {
+            margin: 15px auto;
+            padding: 20px;
+        }
+
+        .post-title {
+            font-size: 24px;
+        }
+
+        .post-actions {
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .post-actions .btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .comment-content {
+            padding-left: 0;
+        }
+
+        .comment-actions {
+            flex-direction: column;
+            gap: 10px;
+            padding-left: 0;
+        }
+
+        .comment-actions-left {
+            order: 2;
+        }
+
+        .comment-actions-right {
+            order: 1;
+            margin-left: 0;
+        }
+
+        .comment-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .comment-avatar {
+            margin-bottom: 10px;
+        }
+
+        .author-info {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .author-avatar {
+            margin-bottom: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="post-detail-container">
+            <!-- 帖子板块信息 -->
+            <a href="/plate/{{ queryset.plate.id }}/" class="post-plate">
+                <i class="fa fa-tag" aria-hidden="true"></i> {{ queryset.plate.name }}
+            </a>
+
+            <!-- 帖子标题 -->
+            <div class="post-header">
+                <h1 class="post-title">{{ queryset.title }}</h1>
+
+                <!-- 帖子元信息 -->
+                <div class="post-meta">
+                    <span><i class="fa fa-user" aria-hidden="true"></i> {{ queryset.author.name }}</span>
+                    <span><i class="fa fa-clock-o" aria-hidden="true"></i> {{ queryset.datetime|date:"Y-m-d H:i" }}</span>
+                    <span><i class="fa fa-comment-o" aria-hidden="true"></i> {{ comment_count }} 评论</span>
+                    <span><i class="fa {% if user_liked %}fa-thumbs-up{% else %}fa-thumbs-o-up{% endif %}" aria-hidden="true"></i> {{ queryset.likes.count }} 点赞</span>
+                </div>
+            </div>
+
+            <!-- 作者信息 -->
+            <div class="author-info">
+                <div class="author-avatar">
+                    {% if queryset.author.avatar %}
+                        <img src="{{ queryset.author.avatar.url }}" alt="头像" class="avatar">
+                    {% else %}
+                        <img src="{% load static %}{% static 'img/default.png' %}" alt="默认头像" class="avatar">
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="author-name">
+                        <a href="/personal/{{ queryset.author.id }}/" style="color: inherit;">{{ queryset.author.name }}</a>
+                    </div>
+                    <div class="author-joined">
+                        注册时间: {{ queryset.author.create_time|date:"Y-m-d" }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 帖子内容 -->
+            <div class="post-content">
+                {{ queryset.text|linebreaks }}  <!-- 保留文本中的换行 -->
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="post-actions">
+                <a href="/home/" class="btn btn-default btn-back">
+                    <i class="fa fa-arrow-left" aria-hidden="true"></i> 返回首页
+                </a>
+
+                <div>
+                    <!-- 点赞表单 -->
+                    <form method="post" action="/post/{{ queryset.id }}/like/" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn like-btn {% if user_liked %}active{% endif %}">
+                            <i class="fa {% if user_liked %}fa-thumbs-up{% else %}fa-thumbs-o-up{% endif %}"></i>
+                            <span>{% if user_liked %}已点赞{% else %}点赞{% endif %}</span>
+                            <span class="like-count">({{ queryset.likes.count }})</span>
+                        </button>
+                    </form>
+
+                    {% if request.session.info and request.session.info.id == queryset.author.id or request.session.admin %}
+                        <a href="/post/{{ queryset.id }}/edit/" class="btn btn-primary">
+                            <i class="fa fa-edit" aria-hidden="true"></i> 编辑
+                        </a>
+
+                        <!-- 触发删除模态框的按钮 -->
+                        <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#myModal">
+                            <i class="fa fa-trash" aria-hidden="true"></i> 删除
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 删除帖子的模态框 -->
+            <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                                    aria-hidden="true">&times;</span></button>
+                            <h4 class="modal-title" id="myModalLabel">确认删除</h4>
+                        </div>
+                        <div class="modal-body">
+                            确定要删除这篇帖子吗？此操作不可恢复。
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                            <a href="/post/{{ queryset.id }}/delete1/" class="btn btn-danger">确认删除</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 评论区 -->
+            <div class="comments-section">
+                <h3 class="comments-title">
+                    <i class="fa fa-comments" aria-hidden="true"></i> 评论 ({{ comment_count }})
+                </h3>
+
+                <!-- 发表评论 -->
+                <div class="comment-form">
+                    {% if request.session.info %}
+                        <form method="post" action="/comment/{{ queryset.id }}/add/">
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <textarea class="form-control" name="comment_text" rows="3"
+                                          placeholder="来说点什么吧..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">发表评论</button>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-info" role="alert">
+                            <i class="fa fa-info-circle" aria-hidden="true"></i>
+                            <a href="/login/?next=/post/{{ queryset.id }}/details/" style="color: #31708f;">登录</a>
+                            后可以发表评论
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 评论列表 -->
+                <div class="comment-list">
+                    {% if comment %}
+                        {% for c in comment %}
+                            <div class="main-comment">
+                                <div class="comment-header">
+                                    <div class="comment-avatar">
+                                        {% if c.user.avatar %}
+                                            <img style="width: 100%" src="{{ c.user.avatar.url }}" class="avatar" alt="头像">
+                                        {% else %}
+                                            <img style="width: 100%" src="{% load static %}{% static 'img/default.png' %}" class="avatar" alt="默认头像">
+                                        {% endif %}
+                                    </div>
+                                    <div class="user-info">
+                                        <span class="username">{{ c.user.name }}</span>
+                                        <span class="comment-time">{{ c.create_time|date:"Y-m-d H:i" }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="comment-content">
+                                    {{ c.text|linebreaks }}
+                                </div>
+
+                                <div class="comment-actions">
+                                    <!-- 右侧删除按钮（仅评论作者和管理员可见） -->
+                                    <div class="comment-actions-right">
+                                        {% if request.session.info and c.user.id == request.session.info.id or request.session.admin %}
+                                            <button type="button" class="delete-btn"
+                                                    data-toggle="modal" data-target="#deleteModal{{ c.id }}">
+                                                <i class="fa fa-trash"></i> 删除
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- 评论删除模态框 -->
+                                <div class="modal fade" id="deleteModal{{ c.id }}" tabindex="-1" role="dialog"
+                                     aria-labelledby="deleteModalLabel{{ c.id }}">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <button type="button" class="close" data-dismiss="modal"
+                                                        aria-label="Close"><span
+                                                        aria-hidden="true">&times;</span></button>
+                                                <h4 class="modal-title" id="deleteModalLabel{{ c.id }}">确认删除</h4>
+                                            </div>
+                                            <div class="modal-body">
+                                                确定要删除这条评论吗？此操作不可恢复。
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-default" data-dismiss="modal">
+                                                    <i class="fa fa-times" aria-hidden="true"></i> 取消
+                                                </button>
+                                                <a href="/comment/{{ c.id }}/delete/" class="btn btn-danger">
+                                                    <i class="fa fa-trash" aria-hidden="true"></i> 确认删除
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-comments">
+                            <i class="fa fa-comment-o"></i>
+                            <p>暂无评论，快来抢沙发吧~</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+    编辑游戏 - {{ game.name }}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+        background-size: cover;
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .container {
+        max-width: 800px;
+        margin: 20px auto;
+        padding: 20px;
+    }
+
+    .edit-container {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        color: #333;
+        font-size: 15px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+        box-sizing: border-box;
+        min-height: 40px;
+    }
+
+    .form-control:focus {
+        border-color: #3498db;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+
+    textarea.form-control {
+        height: 120px;
+        resize: vertical;
+        min-height: 120px;
+    }
+
+    select.form-control {
+        height: 40px;
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 15px;
+        margin-right: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+        background-color: #3498db;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #2980b9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-default {
+        background-color: #95a5a6;
+        color: white;
+    }
+
+    .btn-default:hover {
+        background-color: #7f8c8d;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .error-msg {
+        color: #e74c3c;
+        font-size: 13px;
+        margin-top: 5px;
+        padding: 5px 0;
+    }
+
+    .current-image {
+        margin-top: 10px;
+    }
+
+    .current-image img {
+        max-width: 200px;
+        max-height: 150px;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+    }
+
+    .required-mark {
+        color: red;
+    }
+
+    .form-title {
+        text-align: center;
+        margin-bottom: 30px;
+        color: #333;
+        font-size: 24px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #eee;
+    }
+
+    /* 修复下拉框文字显示问题 */
+    select option {
+        padding: 8px;
+        font-size: 14px;
+        line-height: 1.4;
+        min-height: 20px;
+    }
+
+    /* 确保表单元素在各种设备上的兼容性 */
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    textarea,
+    select {
+        font-family: inherit;
+        line-height: normal;
+    }
+
+    /* 特别针对游戏类型下拉框的样式 */
+    #id_type {
+        height: 42px;
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="edit-container">
+        <h2 class="form-title">编辑游戏 - {{ game.name }}</h2>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                        {% if field.field.required %}
+                            <span class="required-mark">*</span>
+                        {% endif %}
+                    </label>
+                    {% if field.name == 'type' %}
+                        <!-- 特别处理游戏类型下拉框，确保选项文字完整显示 -->
+                        <select name="{{ field.name }}" class="form-control" id="{{ field.id_for_label }}">
+                            {% for choice in field.field.queryset %}
+                                <option value="{{ choice.id }}" {% if choice.id == game.type.id %}selected{% endif %}>
+                                    {{ choice.type }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                    {% if field.errors %}
+                        <div class="error-msg">
+                            {% for error in field.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if field.name == 'image' and game.image %}
+                        <div class="current-image">
+                            <p>当前图片：</p>
+                            <img src="{{ game.image.url }}" alt="当前游戏图片" style="max-width: 200px; max-height: 150px;">
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">保存修改</button>
+                <a href="/ratings/{{ game.id }}/" class="btn btn-default">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

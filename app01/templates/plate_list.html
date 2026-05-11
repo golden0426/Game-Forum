@@ -1,0 +1,616 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block title %}
+    {{ title }} - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        body {
+            background: url('{% static "img/beijing.jpg" %}') no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        .container {
+            max-width: 100%;
+            padding-left: 15px;
+            padding-right: 15px;
+            margin: 0 auto;
+        }
+
+        .plates-container {
+            padding: 20px 0;
+        }
+
+        /* 板块列表容器改为网格布局，每行2列 */
+        .plate-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2列等宽布局 */
+            gap: 20px; /* 列之间的间距 */
+            margin-top: 20px;
+        }
+
+        /* 确保单个板块项占满列宽 */
+        .plate-item {
+            width: 100%;
+            box-sizing: border-box;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 1px solid #f0f0f0;
+        }
+
+        .plate-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-color: #3498db;
+        }
+
+        .plate-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .plate-image-col {
+            flex: 0 0 150px;
+            padding: 0;
+        }
+
+        .plate-info-col {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .plate-actions-col {
+            flex: 0 0 120px;
+            padding: 0 20px;
+            text-align: right;
+        }
+
+        .plate-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 0; /* 图片贴合容器，不设置圆角 */
+            transition: transform 0.3s ease;
+            display: block; /* 确保图片没有额外空间 */
+        }
+
+        .plate-item:hover .plate-image {
+            transform: scale(1.05);
+        }
+
+        .plate-name {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .plate-name a {
+            color: #2c3e50;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .plate-name a:hover {
+            color: #3498db;
+        }
+
+        .plate-desc {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .plate-stats {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .admin-actions {
+            margin-top: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 0;
+            color: #999;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            margin-top: 20px;
+        }
+
+        .empty-state i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+        }
+
+        .empty-state h3 {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            margin-bottom: 20px;
+            color: #888;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            border-color: #2980b9;
+        }
+
+        .btn-default {
+            background: #f8f9fa;
+            color: #6c757d;
+            border-color: #e9ecef;
+        }
+
+        .btn-default:hover {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+            border-color: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+            border-color: #c0392b;
+        }
+
+        .plate-list-header {
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f5f5f5;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .plate-list-header h1 {
+            margin: 0;
+            color: #333;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+        }
+
+        .plate-list-header h1 i {
+            color: #3498db;
+            margin-right: 10px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        /* 搜索容器 */
+        .search-container {
+            position: relative;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+
+        .search-container form {
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            z-index: 1;
+            font-size: 14px;
+        }
+
+        .search-input {
+            padding: 12px 15px 12px 45px;
+            border-radius: 30px;
+            border: 2px solid #e0e0e0;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05) inset;
+            width: 100%;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 3px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 44px;
+            width: 44px;
+            border-radius: 50%;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .search-btn:hover {
+            background-color: #2980b9;
+        }
+
+        /* 分页样式 */
+        .pagination-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .pagination {
+            display: inline-flex;
+            padding-left: 0;
+            margin: 0;
+            border-radius: 4px;
+        }
+
+        .pagination > li > a,
+        .pagination > li > span {
+            position: relative;
+            float: left;
+            padding: 8px 14px;
+            margin-left: -1px;
+            line-height: 1.42857143;
+            color: #3498db;
+            text-decoration: none;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            transition: all 0.2s ease;
+        }
+
+        .pagination > li > a:hover,
+        .pagination > li > span:hover {
+            background-color: #f5f5f5;
+            border-color: #ddd;
+        }
+
+        .pagination > .active > a,
+        .pagination > .active > span {
+            z-index: 2;
+            color: #fff;
+            cursor: default;
+            background-color: #3498db;
+            border-color: #3498db;
+        }
+
+        /* 游戏分类导航样式 */
+        .game-category-nav {
+            background: white;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin: 20px auto;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            max-width: 100%;
+        }
+
+        .game-category-nav h5 {
+            margin: 0 0 12px 0;
+            color: #343a40;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        .game-category-nav h5 i {
+            margin-right: 8px;
+            color: #3498db;
+        }
+
+        .game-category-section {
+            margin-bottom: 15px;
+        }
+
+        .game-category-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .game-category-item {
+            position: relative;
+            display: inline-block;
+            padding: 6px 12px;
+            background: #f8f9fa;
+            border-radius: 20px;
+            transition: all 0.2s ease;
+            border: 1px solid #e9ecef;
+            text-align: center;
+            min-width: 80px;
+            cursor: pointer;
+        }
+
+        .game-category-item:hover {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+        }
+
+        .game-category-item a {
+            text-decoration: none;
+            color: inherit;
+            font-weight: 500;
+            display: block;
+        }
+
+        .game-category-item.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+        }
+
+        .game-category-item span {
+            font-size: 11px;
+            color: #7f8c8d;
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* 响应式调整：小屏幕时改为单列显示 */
+        @media (max-width: 768px) {
+            .plate-list {
+                grid-template-columns: 1fr; /* 单列布局 */
+            }
+
+            .plate-row {
+                flex-direction: column;
+            }
+
+            .plate-image-col {
+                flex: 0 0 auto;
+                width: 100%;
+            }
+
+            .plate-actions-col {
+                flex: 0 0 auto;
+                width: 100%;
+                padding: 20px;
+                text-align: center;
+            }
+
+            .plate-info-col {
+                width: 100%;
+            }
+
+            .search-container {
+                margin: 15px auto;
+            }
+
+            .plate-list-header {
+                padding: 15px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .plate-name {
+                font-size: 1.3rem;
+            }
+
+            .game-category-nav {
+                padding: 12px 15px;
+                margin: 15px auto;
+            }
+        }
+
+        /* 响应式调整：大屏幕时改为3列 */
+        @media (min-width: 1200px) {
+            .plate-list {
+                grid-template-columns: repeat(3, 1fr); /* 3列布局 */
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <!-- 搜索框 -->
+    <div class="search-container">
+        <form action="" method="get">
+            {% if category_filter %}
+                <input type="hidden" name="category" value="{{ category_filter }}">
+            {% endif %}
+            <span class="search-icon">
+                <i class="fa fa-search"></i>
+            </span>
+            <input type="text" name="q" class="search-input" placeholder="请输入关键字..."
+                   value="{{ search_data }}">
+            <button type="submit" class="search-btn">
+                <i class="fa fa-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+
+    <div class="container plates-container">
+        <div class="plate-list-header">
+            <h5><i class="fa fa-gamepad"></i> 游戏类别</h5>
+            <ul class="game-category-list">
+                <li class="game-category-item {% if not category_filter %}active{% endif %}">
+                    <a href="?{% if search_data %}q={{ search_data }}{% endif %}">全部</a>
+                </li>
+                <li class="game-category-item {% if category_filter == '手游' %}active{% endif %}">
+                    <a href="?category=手游{% if search_data %}&q={{ search_data }}{% endif %}">手游</a>
+                </li>
+                <li class="game-category-item {% if category_filter == '网游' %}active{% endif %}">
+                    <a href="?category=网游{% if search_data %}&q={{ search_data }}{% endif %}">网游</a>
+                </li>
+                <li class="game-category-item {% if category_filter == '单机' %}active{% endif %}">
+                    <a href="?category=单机{% if search_data %}&q={{ search_data }}{% endif %}">单机</a>
+                </li>
+            </ul>
+            <div class="header-right">
+                {% if is_admin %}
+                    <a href="/plate/add/" class="btn btn-primary">
+                        <i class="fa fa-plus"></i> 新建板块
+                    </a>
+                {% endif %}
+            </div>
+
+        </div>
+
+        {% if all_plates %}
+            <div class="plate-list">
+                {% for plate in all_plates %}
+                    <div class="plate-item">
+                        <div class="plate-row">
+                            <div class="plate-image-col">
+                                {% if plate.image and plate.image.url %}
+                                    <img src="{{ plate.image.url }}" alt="{{ plate.name }}" class="plate-image">
+                                {% else %}
+                                    <img src="{% static 'img/beijing.jpg' %}" alt="默认图片" class="plate-image">
+                                {% endif %}
+                            </div>
+
+                            <div class="plate-info-col">
+                                <h2 class="plate-name">
+                                    <a href="/plate/{{ plate.id }}/">{{ plate.name }}</a>
+                                </h2>
+                                <div class="plate-stats">
+                                    <span><i class="fa fa-file-text-o"></i> 帖子数: {{ plate.post_set.count }}</span>
+                                </div>
+                            </div>
+
+                            <div class="plate-actions-col">
+                                <a href="/plate/{{ plate.id }}/" class="btn btn-primary btn-sm">进入板块</a>
+
+                                {% if is_admin %}
+                                    <div class="admin-actions">
+                                        <a href="/plate/{{ plate.id }}/edit/" class="btn btn-default btn-sm">
+                                            <i class="fa fa-edit"></i> 编辑
+                                        </a>
+                                        <button style="margin-top: 10px" type="button" class="btn btn-danger btn-sm"
+                                                data-toggle="modal" data-target="#deleteModal{{ plate.id }}">
+                                            <i class="fa fa-trash"></i> 删除
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 板块删除模态框 -->
+                    <div class="modal fade" id="deleteModal{{ plate.id }}" tabindex="-1" role="dialog"
+                         aria-labelledby="deleteModalLabel{{ plate.id }}">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <button type="button" class="close" data-dismiss="modal"
+                                            aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                    <h4 class="modal-title" id="deleteModalLabel{{ plate.id }}">确认删除</h4>
+                                </div>
+                                <div class="modal-body">
+                                    <p>您确定要删除板块 <strong>{{ plate.name }}</strong> 吗？</p>
+                                    <p class="text-danger">警告：此操作将删除该板块及其下所有帖子，且无法恢复！</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-default" data-dismiss="modal">
+                                        <i class="fa fa-times"></i> 取消
+                                    </button>
+                                    <form method="post" action="/plate/{{ plate.id }}/delete/" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">
+                                            <i class="fa fa-trash"></i> 确认删除
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa fa-th-large" aria-hidden="true"></i>
+                <h3>暂无板块</h3>
+                <p>管理员尚未创建任何板块</p>
+                {% if is_admin %}
+                    <a href="/plate/add/" class="btn btn-primary">创建第一个板块</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    {% if page_string %}
+        <div class="pagination-container">
+            <nav aria-label="分页导航">
+                <ul class="pagination">
+                    {{ page_string }}
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        // 确保模态框正常工作
+        $(document).ready(function () {
+            // 初始化所有模态框
+            $('.modal').modal({
+                show: false
+            });
+        });
+    </script>
+{% endblock %}

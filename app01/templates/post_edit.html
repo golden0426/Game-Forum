@@ -1,0 +1,106 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    编辑帖子 - 游戏论坛
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .post-edit-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .required-mark {
+            color: red;
+        }
+
+        .form-control {
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #66afe9;
+            box-shadow: 0 0 8px rgba(102, 175, 233, 0.6);
+        }
+
+        textarea.form-control {
+            min-height: 200px;
+            resize: vertical;
+        }
+
+        .error-message {
+            color: red;
+            display: inline-block;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+
+        .action-buttons {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .btn-cancel {
+            margin-left: 10px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="post-edit-container">
+            <div class="panel-heading" style="background-color: #f8f9fa; border-bottom: 1px solid #eee; padding: 15px; border-radius: 4px 4px 0 0; margin: -25px -25px 20px;">
+                <h3 class="panel-title" style="margin: 0; font-size: 18px;">
+                    <i class="fa fa-edit" aria-hidden="true"></i> 编辑帖子
+                </h3>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                {% for fields in form %}
+                    <div class="form-group">
+                        <label for="{{ fields.id_for_label }}">
+                            {{ fields.label }}
+                            {% if fields.field.required %}
+                                <span class="required-mark">*</span>
+                            {% endif %}
+                        </label>
+                        {{ fields }}
+                        {% if fields.errors.0 %}
+                            <span class="error-message">
+                                <i class="fa fa-exclamation-circle" aria-hidden="true"></i> {{ fields.errors.0 }}
+                            </span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa fa-save" aria-hidden="true"></i> 保存修改
+                    </button>
+                    <a href="/post/{{ nid }}/details/" class="btn btn-default btn-cancel">
+                        <i class="fa fa-arrow-left" aria-hidden="true"></i> 取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

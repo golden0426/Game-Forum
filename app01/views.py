@@ -237,12 +237,19 @@ def post_details(request, nid):
         user_id = request.session['info']['id']
         user_liked = models.PostLike.objects.filter(user_id=user_id, post=queryset).exists()
 
+    # 检查当前用户是否已收藏
+    user_favorited = False
+    if request.session.get('info'):
+        user_id = request.session['info']['id']
+        user_favorited = models.PostFavorite.objects.filter(user_id=user_id, post=queryset).exists()
+
     context = {
         'queryset': queryset,
         'all_plates': all_plates,
         'comment': comments,
         'comment_count': comment_count,
-        'user_liked': user_liked
+        'user_liked': user_liked,
+        'user_favorited': user_favorited
     }
     return render(request, 'post_details.html', context)
 
@@ -250,7 +257,7 @@ def post_details(request, nid):
 def post_like(request, nid):
     """帖子点赞功能"""
     if not request.session.get('info'):
-        return redirect('/login/')
+        return JsonResponse({'status': False, 'msg': 'not_login'})
 
     user_id = request.session['info']['id']
     post = models.Post.objects.filter(id=nid).first()
@@ -267,10 +274,22 @@ def post_like(request, nid):
         else:
             # 新增点赞
             models.PostLike.objects.create(user_id=user_id, post=post)
+            # 创建通知（不通知自己）
+            if user_id != post.author_id:
+                models.Notification.objects.create(
+                    recipient_id=post.author_id,
+                    actor_id=user_id,
+                    post=post,
+                    notification_type='like'
+                )
             action = 'like'
 
         # 返回最新点赞数和操作
-        return redirect(f'/post/{nid}/details/')
+        return JsonResponse({
+            'status': True,
+            'action': action,
+            'likes_count': post.likes.count()
+        })
     except Exception as e:
         return JsonResponse({'status': False, 'msg': f'操作失败: {str(e)}'})
 
@@ -288,6 +307,17 @@ def comment_add(request, nid):
             user_id=request.session['info']['id'],
             create_time=datetime.now()  # 需要导入datetime模块
         )
+        # 创建通知（不通知自己）
+        if request.session['info']['id'] != int(nid):
+            # nid here is the post id, need to get the post author
+            comment_post = models.Post.objects.filter(id=nid).first()
+            if comment_post and request.session['info']['id'] != comment_post.author_id:
+                models.Notification.objects.create(
+                    recipient_id=comment_post.author_id,
+                    actor_id=request.session['info']['id'],
+                    post=comment_post,
+                    notification_type='comment'
+                )
     # 无论提交成功与否，都重定向回帖子详情页
     return redirect(f'/post/{nid}/details/')
 
@@ -358,6 +388,15 @@ def personal(request, nid):
     # 分页处理
     page_object = Pagination(request, queryset)
 
+    # 收藏分页（仅查看自己主页时才查询）
+    fav_queryset = None
+    fav_page_string = None
+    if request.session.get('info') and int(request.session['info']['id']) == nid:
+        fav_qs = models.PostFavorite.objects.filter(user_id=nid).order_by('-created_at')
+        fav_page_obj = Pagination(request, fav_qs)
+        fav_queryset = fav_page_obj.queryset
+        fav_page_string = fav_page_obj.html()
+
     # 获取用户注册时间
     user_info = models.UserInfo.objects.filter(id=nid).first()
 
@@ -374,6 +413,9 @@ def personal(request, nid):
         'following_count': following_count,
         'likes_count': likes_count,
         'is_following': is_following,
+        'favorites_count': user.post_favorites.count(),
+        'fav_queryset': fav_queryset,
+        'fav_page_string': fav_page_string,
     }
     return render(request, 'personal.html', context)
 
@@ -910,6 +952,142 @@ def follow_user(request):
             return JsonResponse({'status': True, 'action': 'follow', 'msg': '关注成功'})
     except Exception as e:
         return JsonResponse({'status': False, 'msg': f'操作失败: {str(e)}'})
+
+
+def post_favorite(request, nid):
+    """帖子收藏/取消收藏功能"""
+    if not request.session.get('info'):
+        return JsonResponse({'status': False, 'msg': 'not_login'})
+
+    user_id = request.session['info']['id']
+    post = models.Post.objects.filter(id=nid).first()
+    if not post:
+        return JsonResponse({'status': False, 'msg': '帖子不存在'})
+
+    try:
+        favorite_obj = models.PostFavorite.objects.filter(user_id=user_id, post=post).first()
+        if favorite_obj:
+            favorite_obj.delete()
+            action = 'unfavorite'
+        else:
+            models.PostFavorite.objects.create(user_id=user_id, post=post)
+            # 创建通知（不通知自己）
+            if user_id != post.author_id:
+                models.Notification.objects.create(
+                    recipient_id=post.author_id,
+                    actor_id=user_id,
+                    post=post,
+                    notification_type='favorite'
+                )
+            action = 'favorite'
+
+        return JsonResponse({
+            'status': True,
+            'action': action,
+            'favorites_count': post.favorites.count()
+        })
+    except Exception as e:
+        return JsonResponse({'status': False, 'msg': f'操作失败: {str(e)}'})
+
+
+def favorites_list(request):
+    """收藏列表页"""
+    if not request.session.get('info'):
+        return redirect('/login/')
+
+    user_id = request.session['info']['id']
+    queryset = models.PostFavorite.objects.filter(user_id=user_id).order_by('-created_at')
+
+    page_object = Pagination(request, queryset, page_size=5)
+
+    context = {
+        'queryset': page_object.queryset,
+        'page_string': page_object.html(),
+        'title': '我的收藏'
+    }
+    return render(request, 'favorites_list.html', context)
+
+
+def notifications_list(request):
+    """消息通知列表 - 从点赞/收藏/评论表实时读取"""
+    if not request.session.get('info'):
+        return redirect('/login/')
+
+    user_id = request.session['info']['id']
+
+    # 获取当前用户的所有帖子ID
+    user_post_ids = models.Post.objects.filter(author_id=user_id).values_list('id', flat=True)
+
+    # 从三个表中查询其他用户对自己帖子的互动记录
+    notifications = []
+
+    # 1. 点赞记录
+    likes = models.PostLike.objects.filter(
+        post_id__in=user_post_ids
+    ).exclude(user_id=user_id).select_related('user', 'post')
+    for like in likes:
+        notifications.append({
+            'actor': like.user,
+            'post': like.post,
+            'notification_type': 'like',
+            'is_read': False,
+            'created_at': like.create_time,
+        })
+
+    # 2. 收藏记录
+    favorites = models.PostFavorite.objects.filter(
+        post_id__in=user_post_ids
+    ).exclude(user_id=user_id).select_related('user', 'post')
+    for fav in favorites:
+        notifications.append({
+            'actor': fav.user,
+            'post': fav.post,
+            'notification_type': 'favorite',
+            'is_read': False,
+            'created_at': fav.created_at,
+        })
+
+    # 3. 评论记录
+    comments = models.Comment.objects.filter(
+        post_id__in=user_post_ids
+    ).exclude(user_id=user_id).select_related('user', 'post')
+    for comment in comments:
+        notifications.append({
+            'actor': comment.user,
+            'post': comment.post,
+            'notification_type': 'comment',
+            'is_read': False,
+            'created_at': comment.create_time,
+        })
+
+    # 按时间倒序排列
+    notifications.sort(key=lambda x: x['created_at'], reverse=True)
+
+    # 使用自定义分页
+    from app01.utils.pagination import Pagination
+
+    class FakeQuerySet:
+        def __init__(self, items):
+            self._items = items
+        def __iter__(self):
+            return iter(self._items)
+        def __len__(self):
+            return len(self._items)
+        def count(self):
+            return len(self._items)
+        def __getitem__(self, key):
+            return self._items[key]
+
+    fake_qs = FakeQuerySet(notifications)
+    page_object = Pagination(request, fake_qs, page_size=10)
+
+    context = {
+        'notifications': page_object.queryset,
+        'page_string': page_object.html(),
+        'unread_count': len(notifications),
+        'title': '消息通知',
+    }
+    return render(request, 'notifications.html', context)
 
 
 def followers_list(request, user_id):

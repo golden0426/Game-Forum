@@ -150,6 +150,44 @@ class PostLike(models.Model):
         unique_together = ('user', 'post')
 
 
+class PostFavorite(models.Model):
+    """帖子收藏模型"""
+    user = models.ForeignKey(verbose_name='收藏用户', to='UserInfo', on_delete=models.CASCADE,
+                             related_name='post_favorites')
+    post = models.ForeignKey(verbose_name='被收藏帖子', to='Post', on_delete=models.CASCADE, related_name='favorites')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='收藏时间')
+
+    class Meta:
+        verbose_name = '帖子收藏'
+        verbose_name_plural = verbose_name
+        unique_together = ('user', 'post')
+
+
+class Notification(models.Model):
+    """通知消息模型"""
+    NOTIFICATION_TYPES = (
+        ('like', '点赞'),
+        ('favorite', '收藏'),
+        ('comment', '评论'),
+    )
+
+    recipient = models.ForeignKey(UserInfo, on_delete=models.CASCADE, related_name='notifications',
+                                 verbose_name='接收者')
+    actor = models.ForeignKey(UserInfo, on_delete=models.CASCADE, related_name='sent_notifications',
+                              verbose_name='触发者')
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='notifications',
+                             verbose_name='相关帖子')
+    notification_type = models.CharField(max_length=20, choices=NOTIFICATION_TYPES,
+                                         verbose_name='通知类型')
+    is_read = models.BooleanField(default=False, verbose_name='是否已读')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
+
+    class Meta:
+        verbose_name = '通知'
+        verbose_name_plural = verbose_name
+        ordering = ['-created_at']
+
+
 # 修改：游戏评分模型 - 改为关联Game模型
 class GameRating(models.Model):
     user = models.ForeignKey(UserInfo, on_delete=models.CASCADE)

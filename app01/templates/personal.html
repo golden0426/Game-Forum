@@ -206,6 +206,62 @@
             color: #667eea;
         }
 
+        .tab-bar {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .tab-item {
+            padding: 12px 24px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #999;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-item:hover {
+            color: #667eea;
+        }
+
+        .tab-item.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-item i {
+            margin-right: 8px;
+        }
+
+        .view-all-favorites {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .view-all-favorites a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 28px;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .view-all-favorites a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.35);
+        }
+
         .post-item {
             padding: 20px;
             border-radius: 8px;
@@ -501,9 +557,16 @@
     <!-- 帖子列表内容 -->
     <div class="container">
         <div class="post-list">
-            <h2 class="section-title">
-                <i class="fa fa-file-text-o" aria-hidden="true"></i> 我的帖子
-            </h2>
+
+            <div class="tab-bar">
+                <span class="tab-item active" data-tab="posts"><i class="fa fa-file-text-o"></i> 我的帖子</span>
+                {% if request.session.info and request.session.info.id == user.id %}
+                <span class="tab-item" data-tab="favorites"><i class="fa fa-star"></i> 我的收藏</span>
+                {% endif %}
+            </div>
+
+            <!-- 我的帖子 -->
+            <div id="tab-posts" class="tab-content">
 
             {% if queryset %}
                 {% for obj in queryset %}
@@ -580,16 +643,62 @@
                     </a>
                 </div>
             {% endif %}
-        </div>
 
-        <!-- 分页控件 -->
-        {% if queryset and page_string %}
-            <div class="pagination-container">
-                <ul class="pagination">
-                    {{ page_string }}
-                </ul>
+            <!-- 分页控件 -->
+            {% if queryset and page_string %}
+                <div class="pagination-container">
+                    <ul class="pagination">
+                        {{ page_string }}
+                    </ul>
+                </div>
+            {% endif %}
             </div>
-        {% endif %}
+
+            <!-- 我的收藏 -->
+            {% if request.session.info and request.session.info.id == user.id %}
+            <div id="tab-favorites" class="tab-content" style="display:none;">
+                {% if fav_queryset %}
+                    {% for fav in fav_queryset %}
+                    <div class="post-item">
+                        <div class="post-title">
+                            <a href="/post/{{ fav.post.id }}/details/" target="_blank">
+                                {{ fav.post.title }}
+                            </a>
+                        </div>
+
+                        <a href="/plate/{{ fav.post.plate.id }}/" class="post-plate">
+                            <i class="fa fa-tag"></i> {{ fav.post.plate.name }}
+                        </a>
+
+                        <div class="post-content">
+                            <p>{{ fav.post.text|truncatechars:120 }}</p>
+                        </div>
+
+                        <div class="post-meta">
+                            <span><i class="fa fa-user-o"></i> {{ fav.post.author.name }}</span>
+                            <span><i class="fa fa-clock-o"></i> {{ fav.post.datetime|date:"Y-m-d H:i" }}</span>
+                            <span style="color:#f39c12;"><i class="fa fa-star"></i> 收藏于 {{ fav.created_at|date:"Y-m-d" }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    {% if fav_page_string %}
+                    <div class="pagination-container">
+                        <ul class="pagination">
+                            {{ fav_page_string }}
+                        </ul>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fa fa-star-o"></i>
+                        <h4>暂无收藏</h4>
+                        <p>去发现感兴趣的内容吧~</p>
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
     </div>
 {% endblock %}
 
@@ -630,6 +739,14 @@
                     btn.prop('disabled', false);
                 }
             });
+        });
+
+        $('.tab-item').on('click', function() {
+            var target = $(this).attr('data-tab');
+            $('.tab-item').removeClass('active');
+            $(this).addClass('active');
+            $('.tab-content').hide();
+            $('#tab-' + target).show();
         });
     </script>
 {% endblock %}

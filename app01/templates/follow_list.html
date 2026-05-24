@@ -541,12 +541,6 @@
                             <span class="post-count-tag"><i class="fa fa-file-text-o"></i> {{ u.post_set.count }} 帖子</span>
                             <span class="follow-time-text">于 {{ item.created_at|date:"Y-m-d" }} 关注</span>
                         </div>
-                        <button class="follow-list-btn {% if request.user in u.followed_by.all %}btn-following{% else %}btn-follow{% endif %}"
-                                data-user-id="{{ u.id }}"
-                                data-csrf-token="{{ csrf_token }}"
-                                data-is-following="{% if request.user in u.followed_by.all %}true{% else %}false{% endif %}">
-                            {% if request.user in u.followed_by.all %}已关注{% else %}关注{% endif %}
-                        </button>
                     </div>
                 </div>
                 {% endwith %}
@@ -580,12 +574,6 @@
                             <span class="post-count-tag"><i class="fa fa-file-text-o"></i> {{ u.post_set.count }} 帖子</span>
                             <span class="follow-time-text">于 {{ item.created_at|date:"Y-m-d" }} 关注</span>
                         </div>
-                        <button class="follow-list-btn {% if request.user in u.followed_by.all %}btn-following{% else %}btn-follow{% endif %}"
-                                data-user-id="{{ u.id }}"
-                                data-csrf-token="{{ csrf_token }}"
-                                data-is-following="{% if request.user in u.followed_by.all %}true{% else %}false{% endif %}">
-                            {% if request.user in u.followed_by.all %}已关注{% else %}关注{% endif %}
-                        </button>
                     </div>
                 </div>
                 {% endwith %}
@@ -618,33 +606,4 @@
         {% endif %}
     </div>
 {% endif %}
-{% endblock %}
-
-{% block extra_js %}
-<script>
-$(document).on('click', '.follow-list-btn', function() {
-    var $btn = $(this);
-    var userId = $btn.data('user-id');
-    var csrfToken = $btn.data('csrf-token');
-    var isFollowing = $btn.data('is-following') === 'true';
-
-    $btn.addClass('loading').text('处理中...');
-
-    $.ajax({
-        url: '/user/follow/',
-        type: 'POST',
-        data: {
-            user_id: userId,
-            csrfmiddlewaretoken: csrfToken
-        },
-        success: function(res) {
-            location.reload();
-        },
-        error: function(xhr) {
-            $btn.removeClass('loading').text(isFollowing ? '已关注' : '关注');
-            alert(xhr.responseJSON ? xhr.responseJSON.msg : '操作失败，请重试');
-        }
-    });
-});
-</script>
 {% endblock %}

@@ -327,6 +327,12 @@
         padding: 8px 15px;
         border-radius: 20px;
         font-weight: 500;
+        outline: none;
+    }
+
+    .like-btn:focus {
+        outline: none;
+        box-shadow: none;
     }
 
     .like-btn.active {
@@ -343,6 +349,49 @@
 
     .like-count {
         font-weight: 600;
+    }
+
+    /* 收藏按钮样式 */
+    .fav-btn {
+        margin-right: 10px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: 500;
+        outline: none;
+    }
+
+    .fav-btn:focus {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .fav-btn.active {
+        background-color: #fef9e7;
+        border-color: #f39c12;
+        color: #f39c12;
+    }
+
+    .fav-btn:hover {
+        background-color: #fef5e7;
+        border-color: #e67e22;
+        color: #e67e22;
+    }
+
+    .fav-count {
+        font-weight: 600;
+    }
+
+    /* 去掉所有按钮点击黑框 */
+    .like-btn:focus,
+    .fav-btn:focus,
+    button:focus,
+    .btn:focus {
+        outline: none !important;
+        box-shadow: none !important;
     }
 
     .comment-form {
@@ -551,15 +600,29 @@
                 </a>
 
                 <div>
-                    <!-- 点赞表单 -->
-                    <form method="post" action="/post/{{ queryset.id }}/like/" style="display: inline;">
-                        {% csrf_token %}
-                        <button type="submit" class="btn like-btn {% if user_liked %}active{% endif %}">
-                            <i class="fa {% if user_liked %}fa-thumbs-up{% else %}fa-thumbs-o-up{% endif %}"></i>
-                            <span>{% if user_liked %}已点赞{% else %}点赞{% endif %}</span>
-                            <span class="like-count">({{ queryset.likes.count }})</span>
-                        </button>
-                    </form>
+                    <!-- 点赞按钮 -->
+                    <button type="button"
+                            class="btn like-btn {% if user_liked %}active{% endif %}"
+                            id="like-btn"
+                            data-post-id="{{ queryset.id }}"
+                            data-csrf="{{ csrf_token }}"
+                            data-logged-in="{% if request.session.info %}true{% else %}false{% endif %}">
+                        <i class="fa {% if user_liked %}fa-thumbs-up{% else %}fa-thumbs-o-up{% endif %}" id="like-icon"></i>
+                        <span id="like-text">{% if user_liked %}已点赞{% else %}点赞{% endif %}</span>
+                        <span class="like-count" id="like-count">({{ queryset.likes.count }})</span>
+                    </button>
+
+                    <!-- 收藏按钮 -->
+                    <button type="button"
+                            class="btn fav-btn {% if user_favorited %}active{% endif %}"
+                            id="fav-btn"
+                            data-post-id="{{ queryset.id }}"
+                            data-csrf="{{ csrf_token }}"
+                            data-logged-in="{% if request.session.info %}true{% else %}false{% endif %}">
+                        <i class="fa {% if user_favorited %}fa-star{% else %}fa-star-o{% endif %}" id="fav-icon"></i>
+                        <span id="fav-text">{% if user_favorited %}已收藏{% else %}收藏{% endif %}</span>
+                        <span class="fav-count" id="fav-count">({{ queryset.favorites.count }})</span>
+                    </button>
 
                     {% if request.session.info and request.session.info.id == queryset.author.id or request.session.admin %}
                         <a href="/post/{{ queryset.id }}/edit/" class="btn btn-primary">
@@ -692,4 +755,93 @@
             </div>
         </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).on('click', '#like-btn', function() {
+    var btn = $(this);
+    var isLoggedIn = btn.attr('data-logged-in') === 'true';
+
+    if (!isLoggedIn) {
+        if (confirm('未登录用户无法点赞，是否前往登录？')) {
+            window.location.href = '/login/';
+        }
+        return;
+    }
+
+    var postId = btn.attr('data-post-id');
+    var csrfToken = btn.attr('data-csrf');
+    var icon = $('#like-icon');
+    var text = $('#like-text');
+    var count = $('#like-count');
+
+    $.ajax({
+        url: '/post/' + postId + '/like/',
+        type: 'POST',
+        data: { csrfmiddlewaretoken: csrfToken },
+        success: function(response) {
+            if (response.status) {
+                if (response.action === 'like') {
+                    icon.removeClass('fa-thumbs-o-up').addClass('fa-thumbs-up');
+                    text.text('已点赞');
+                    btn.addClass('active');
+                } else {
+                    icon.removeClass('fa-thumbs-up').addClass('fa-thumbs-o-up');
+                    text.text('点赞');
+                    btn.removeClass('active');
+                }
+                count.text('(' + response.likes_count + ')');
+            } else {
+                alert(response.msg || '操作失败，请重试');
+            }
+        },
+        error: function() {
+            alert('网络错误，请稍后重试');
+        }
+    });
+});
+
+$(document).on('click', '#fav-btn', function() {
+    var btn = $(this);
+    var isLoggedIn = btn.attr('data-logged-in') === 'true';
+
+    if (!isLoggedIn) {
+        if (confirm('未登录用户无法收藏，是否前往登录？')) {
+            window.location.href = '/login/';
+        }
+        return;
+    }
+
+    var postId = btn.attr('data-post-id');
+    var csrfToken = btn.attr('data-csrf');
+    var icon = $('#fav-icon');
+    var text = $('#fav-text');
+
+    $.ajax({
+        url: '/post/' + postId + '/favorite/',
+        type: 'POST',
+        data: { csrfmiddlewaretoken: csrfToken },
+        success: function(response) {
+            if (response.status) {
+                if (response.action === 'favorite') {
+                    icon.removeClass('fa-star-o').addClass('fa-star');
+                    text.text('已收藏');
+                    btn.addClass('active');
+                } else {
+                    icon.removeClass('fa-star').addClass('fa-star-o');
+                    text.text('收藏');
+                    btn.removeClass('active');
+                }
+                $('#fav-count').text('(' + response.favorites_count + ')');
+            } else {
+                alert(response.msg || '操作失败，请重试');
+            }
+        },
+        error: function() {
+            alert('网络错误，请稍后重试');
+        }
+    });
+});
+</script>
 {% endblock %}

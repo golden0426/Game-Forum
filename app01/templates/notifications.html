@@ -1,0 +1,531 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: url("{% static 'img/beijing.jpg' %}") no-repeat center center fixed;
+        background-size: cover;
+        min-height: 100vh;
+    }
+
+    .notification-header {
+        background: #fff;
+        border-radius: 16px;
+        padding: 30px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        display: flex;
+        align-items: center;
+        position: relative;
+    }
+
+    .header-icon-wrapper {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 20px;
+        flex-shrink: 0;
+    }
+
+    .header-icon-wrapper i {
+        color: #fff;
+        font-size: 28px;
+    }
+
+    .header-content {
+        flex: 1;
+    }
+
+    .header-content h2 {
+        margin: 0 0 6px 0;
+        font-size: 24px;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .header-content p {
+        margin: 0;
+        color: #7f8c8d;
+        font-size: 14px;
+    }
+
+    .unread-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #e74c3c;
+        color: #fff;
+        border-radius: 12px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 28px;
+    }
+
+    .unread-badge::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: #fff;
+        border-radius: 50%;
+        margin-right: 6px;
+        animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .filter-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .filter-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 24px;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: none;
+        background: rgba(255,255,255,0.85);
+        color: #7f8c8d;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .filter-tab:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .filter-tab.active {
+        color: white;
+        box-shadow: 0 4px 15px rgba(102,126,234,0.35);
+    }
+
+    .filter-tab[data-type="all"].active {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .filter-tab[data-type="comment"].active {
+        background: linear-gradient(135deg, #3498db, #2980b9);
+    }
+
+    .filter-tab[data-type="like"].active {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+    }
+
+    .filter-tab[data-type="favorite"].active {
+        background: linear-gradient(135deg, #f39c12, #e67e22);
+    }
+
+    .notification-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .notification-item {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        display: flex;
+        align-items: flex-start;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .notification-item.unread {
+        border-left: 4px solid #667eea;
+        background: linear-gradient(135deg, #f0f4ff 0%, #fff 50%);
+    }
+
+    .notification-item.unread .notif-user-name,
+    .notification-item.unread .notif-action,
+    .notification-item.unread .notif-post-title,
+    .notification-item.unread .notif-time {
+        font-weight: 600;
+    }
+
+    .notification-item.read {
+        opacity: 0.75;
+    }
+
+    .notification-type-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 16px;
+        flex-shrink: 0;
+    }
+
+    .notification-type-icon i {
+        color: #fff;
+        font-size: 20px;
+    }
+
+    .type-like {
+        background: #e74c3c;
+    }
+
+    .type-favorite {
+        background: #f39c12;
+    }
+
+    .type-comment {
+        background: #3498db;
+    }
+
+    .notification-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notif-first-line {
+        margin-bottom: 6px;
+        font-size: 15px;
+        line-height: 1.5;
+        color: #2c3e50;
+    }
+
+    .notif-user-name {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.2s;
+    }
+
+    .notif-user-name:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+
+    .notif-action {
+        color: #555;
+        margin-left: 4px;
+    }
+
+    .notif-post-title {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+        color: #667eea;
+        text-decoration: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 500px;
+        transition: color 0.2s;
+    }
+
+    .notif-post-title:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+
+    .notif-time {
+        font-size: 13px;
+        color: #95a5a6;
+    }
+
+    .notification-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        margin-left: 16px;
+        flex-shrink: 0;
+    }
+
+    .btn-mark-read {
+        background: transparent;
+        border: 1px solid #667eea;
+        color: #667eea;
+        border-radius: 20px;
+        padding: 6px 16px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+    }
+
+    .btn-mark-read:hover {
+        background: #667eea;
+        color: #fff;
+    }
+
+    .read-status {
+        color: #27ae60;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .mark-all-container {
+        text-align: center;
+        margin-top: 24px;
+    }
+
+    .btn-mark-all-read {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: #fff;
+        border: none;
+        border-radius: 25px;
+        padding: 10px 32px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.35);
+    }
+
+    .btn-mark-all-read:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.45);
+    }
+
+    .empty-state {
+        background: #fff;
+        border-radius: 16px;
+        padding: 60px 40px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-icon-wrapper {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+
+    .empty-icon-wrapper i {
+        color: #fff;
+        font-size: 36px;
+    }
+
+    .empty-state h3 {
+        color: #2c3e50;
+        font-size: 20px;
+        margin-bottom: 8px;
+    }
+
+    .empty-state p {
+        color: #95a5a6;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .pagination-wrapper {
+        margin-top: 28px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .pagination-wrapper a,
+    .pagination-wrapper span {
+        display: inline-block;
+        padding: 8px 14px;
+        margin: 0 4px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+    .pagination-wrapper a {
+        color: #667eea;
+        border: 1px solid #667eea;
+    }
+
+    .pagination-wrapper a:hover {
+        background: #667eea;
+        color: #fff;
+    }
+
+    .pagination-wrapper span.current {
+        background: #667eea;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+        .notification-header {
+            padding: 20px;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .header-icon-wrapper {
+            margin-right: 0;
+            margin-bottom: 14px;
+        }
+
+        .notification-item {
+            padding: 16px;
+            flex-direction: column;
+        }
+
+        .notification-type-icon {
+            margin-right: 0;
+            margin-bottom: 12px;
+        }
+
+        .notification-actions {
+            margin-left: 0;
+            margin-top: 12px;
+            flex-direction: row;
+            width: 100%;
+            justify-content: flex-end;
+        }
+
+        .notif-post-title {
+            max-width: 100%;
+        }
+
+        .empty-state {
+            padding: 40px 24px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; padding: 30px 15px;">
+    <div class="notification-header">
+        <div class="header-icon-wrapper">
+            <i class="fa fa-bell"></i>
+        </div>
+        <div class="header-content">
+            <h2>消息通知</h2>
+            <p>查看你收到的所有互动消息</p>
+        </div>
+        {% if unread_count > 0 %}
+        <div class="unread-badge">{{ unread_count }}</div>
+        {% endif %}
+    </div>
+
+    <div class="filter-tabs">
+        <button class="filter-tab active" data-type="all">
+            <i class="fa fa-inbox"></i> 全部
+        </button>
+        <button class="filter-tab" data-type="comment">
+            <i class="fa fa-comment"></i> 评论
+        </button>
+        <button class="filter-tab" data-type="like">
+            <i class="fa fa-thumbs-up"></i> 点赞
+        </button>
+        <button class="filter-tab" data-type="favorite">
+            <i class="fa fa-star"></i> 收藏
+        </button>
+    </div>
+
+    {% if notifications %}
+    <div class="notification-list">
+        {% for item in notifications %}
+        <div class="notification-item {% if not item.is_read %}unread{% else %}read{% endif %}" data-type="{{ item.notification_type }}">
+            <div class="notification-type-icon type-{{ item.notification_type }}">
+                {% if item.notification_type == 'like' %}
+                <i class="fa fa-thumbs-up"></i>
+                {% elif item.notification_type == 'favorite' %}
+                <i class="fa fa-star"></i>
+                {% elif item.notification_type == 'comment' %}
+                <i class="fa fa-comment"></i>
+                {% endif %}
+            </div>
+            <div class="notification-body">
+                <div class="notif-first-line">
+                    <a href="/personal/{{ item.actor.id }}/" class="notif-user-name">{{ item.actor.name }}</a>
+                    <span class="notif-action">
+                        {% if item.notification_type == 'like' %}赞了你的帖子
+                        {% elif item.notification_type == 'favorite' %}收藏了你的帖子
+                        {% elif item.notification_type == 'comment' %}评论了你的帖子
+                        {% endif %}
+                    </span>
+                </div>
+                {% if item.post %}
+                <a href="/post/{{ item.post.id }}/details/" class="notif-post-title">{{ item.post.title }}</a>
+                {% endif %}
+                <span class="notif-time">{{ item.created_at|date:"Y-m-d H:i" }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_string %}
+    <div class="pagination-wrapper">
+        {{ page_string|safe }}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon-wrapper">
+            <i class="fa fa-bell-slash"></i>
+        </div>
+        <h3>暂无通知</h3>
+        <p>当有人与你互动时，消息会显示在这里</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('.filter-tab').on('click', function() {
+        var type = $(this).attr('data-type');
+
+        $('.filter-tab').removeClass('active');
+        $(this).addClass('active');
+
+        if (type === 'all') {
+            $('.notification-item').fadeIn(250);
+        } else {
+            $('.notification-item').each(function() {
+                if ($(this).attr('data-type') === type) {
+                    $(this).fadeIn(250);
+                } else {
+                    $(this).hide();
+                }
+            });
+        }
+
+        var visibleCount = $('.notification-item:visible').length;
+        if (visibleCount === 0) {
+            if ($('.no-filter-result').length === 0) {
+                $('.notification-list').after(
+                    '<div class="empty-state no-filter-result">' +
+                    '<div class="empty-icon-wrapper" style="background:linear-gradient(135deg,#95a5a6,#7f8c8d);">' +
+                    '<i class="fa fa-filter"></i></div>' +
+                    '<h3>暂无此类通知</h3>' +
+                    '<p>该分类下还没有消息</p></div>'
+                );
+            }
+        } else {
+            $('.no-filter-result').remove();
+        }
+    });
+});
+</script>
+{% endblock %}

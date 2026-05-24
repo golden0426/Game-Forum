@@ -488,8 +488,12 @@
                             </h2>
 
                             <div class="author-row">
-                                <img src="{{ post.author.avatar.url }}" alt="{{ post.author.name }}" class="author-avatar" />
-                                <a href="/user/{{ post.author.id }}/" class="author-name">{{ post.author.name }}</a>
+                                {% if post.author.avatar and 'default' not in post.author.avatar.name %}
+                                    <img src="{{ post.author.avatar.url }}" alt="{{ post.author.name }}" class="author-avatar" />
+                                {% else %}
+                                    <img src="{% static 'img/default.png' %}" alt="{{ post.author.name }}" class="author-avatar" />
+                                {% endif %}
+                                <a href="/personal/{{ post.author.id }}/" class="author-name">{{ post.author.name }}</a>
                                 <span class="meta-sep">·</span>
                                 <span class="post-time"><i class="fa fa-clock-o"></i> {{ post.datetime|date:"Y-m-d H:i" }}</span>
                                 <span class="meta-sep">·</span>

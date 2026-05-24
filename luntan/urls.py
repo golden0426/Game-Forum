@@ -109,4 +109,10 @@ urlpatterns = [
     path('user/follow/', views.follow_user, name='follow_user'),
     path('user/<int:user_id>/followers/', views.followers_list, name='followers_list'),
     path('user/<int:user_id>/following/', views.following_list, name='following_list'),
+
+    # 收藏功能
+    path('post/<int:nid>/favorite/', views.post_favorite, name='post_favorite'),
+    path('user/favorites/', views.favorites_list, name='favorites_list'),
+    # 通知功能
+    path('user/notifications/', views.notifications_list, name='notifications_list'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

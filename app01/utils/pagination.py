@@ -65,16 +65,14 @@ class Pagination(object):
         # 如果余数不为0，说明最后还有剩余数据，需要额外增加一页
         if div != 0:
             self.total_page += 1
-        self.total_count = self.total_count
 
-        # 计算出当前应该显示的页码
-        self.plus = plus # 前或后的多少页
+        self.plus = plus
 
     def html(self):
-        if self.total_page <= self.plus * 2 + 1:  # 当页数比较少的时候，可以直接显示全部页数
+        if self.total_page <= self.plus * 2 + 1:
             self.start_page = 1
             self.end_page = self.total_page + 1
-        else:  # 页数多时，只显示当前页码和前后plus页
+        else:
             if self.page <= self.plus:
                 self.start_page = 1
                 self.end_page = 2 * self.plus + 1 + 1
@@ -85,22 +83,6 @@ class Pagination(object):
                 self.start_page = self.page - self.plus
                 self.end_page = self.page + self.plus + 1
 
-        # 计算出当前应该显示的页码
-        if self.total_page <= self.plus * 2 + 1:  # 当页数比较少的时候，可以直接显示全部页数
-            self.start_page = 1
-            self.end_page = self.total_page + 1
-        else:  # 页数多时，只显示当前页码和前后plus页
-            if self.page <= self.plus:
-                self.start_page = 1
-                self.end_page = 2 * self.plus + 1 + 1
-            elif self.page > self.total_page - self.plus:
-                self.start_page = self.total_page - self.plus * 2
-                self.end_page = self.total_page + 1
-            else:
-                self.start_page = self.page - self.plus
-                self.end_page = self.page + self.plus + 1
-
-        # 定义一个空列表
         page_str_list = []
 
         # 首页
@@ -138,23 +120,5 @@ class Pagination(object):
         self.query_dict.setlist(self.page_param, [self.total_page])
         page_str_list.append('<li><a href="?{}">尾页</a></li>'.format(self.query_dict.urlencode()))
 
-        # 搜索框
-        # search_string = '''
-        #                     <div style="float: right;width: 300px">
-        #                         <form action="" method="get">
-        #                             <div class="input-group">
-        #                                 <input type="text" name="page" class="form-control" placeholder="Search for...">
-        #                                 <span class="input-group-btn">
-        #                                     <button class="btn btn-default" type="submit">
-        #                                         <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
-        #                                     </button>
-        #                                 </span>
-        #                             </div><!-- /input-group -->
-        #                         </form>
-        #                     </div>
-        #                     '''
-        # page_str_list.append(search_string)
-
-        # 将生成的HTML片段进行拼接
         page_string = mark_safe(''.join(page_str_list))
         return page_string

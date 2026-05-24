@@ -1030,7 +1030,6 @@ def notifications_list(request):
             'actor': like.user,
             'post': like.post,
             'notification_type': 'like',
-            'is_read': False,
             'created_at': like.create_time,
         })
 
@@ -1043,7 +1042,6 @@ def notifications_list(request):
             'actor': fav.user,
             'post': fav.post,
             'notification_type': 'favorite',
-            'is_read': False,
             'created_at': fav.created_at,
         })
 
@@ -1056,7 +1054,6 @@ def notifications_list(request):
             'actor': comment.user,
             'post': comment.post,
             'notification_type': 'comment',
-            'is_read': False,
             'created_at': comment.create_time,
         })
 

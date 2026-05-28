@@ -129,3 +129,8 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# AI 助手配置 - DeepSeek
+DEEPSEEK_API_KEY = 'sk-5e128d29cf554cd6b7d347dd5917a204'
+DEEPSEEK_API_URL = 'https://api.deepseek.com'
+DEEPSEEK_MODEL = 'deepseek-chat'

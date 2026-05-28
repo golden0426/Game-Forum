@@ -274,7 +274,6 @@ def post_like(request, nid):
         else:
             # 新增点赞
             models.PostLike.objects.create(user_id=user_id, post=post)
-            # 创建通知（不通知自己）
             if user_id != post.author_id:
                 models.Notification.objects.create(
                     recipient_id=post.author_id,
@@ -307,9 +306,7 @@ def comment_add(request, nid):
             user_id=request.session['info']['id'],
             create_time=datetime.now()  # 需要导入datetime模块
         )
-        # 创建通知（不通知自己）
         if request.session['info']['id'] != int(nid):
-            # nid here is the post id, need to get the post author
             comment_post = models.Post.objects.filter(id=nid).first()
             if comment_post and request.session['info']['id'] != comment_post.author_id:
                 models.Notification.objects.create(
@@ -971,7 +968,6 @@ def post_favorite(request, nid):
             action = 'unfavorite'
         else:
             models.PostFavorite.objects.create(user_id=user_id, post=post)
-            # 创建通知（不通知自己）
             if user_id != post.author_id:
                 models.Notification.objects.create(
                     recipient_id=post.author_id,
@@ -1009,79 +1005,26 @@ def favorites_list(request):
 
 
 def notifications_list(request):
-    """消息通知列表 - 从点赞/收藏/评论表实时读取"""
+    """消息通知列表"""
     if not request.session.get('info'):
         return redirect('/login/')
 
     user_id = request.session['info']['id']
 
-    # 获取当前用户的所有帖子ID
-    user_post_ids = models.Post.objects.filter(author_id=user_id).values_list('id', flat=True)
+    queryset = models.Notification.objects.filter(
+        recipient_id=user_id
+    ).select_related('actor', 'post')
 
-    # 从三个表中查询其他用户对自己帖子的互动记录
-    notifications = []
-
-    # 1. 点赞记录
-    likes = models.PostLike.objects.filter(
-        post_id__in=user_post_ids
-    ).exclude(user_id=user_id).select_related('user', 'post')
-    for like in likes:
-        notifications.append({
-            'actor': like.user,
-            'post': like.post,
-            'notification_type': 'like',
-            'created_at': like.create_time,
-        })
-
-    # 2. 收藏记录
-    favorites = models.PostFavorite.objects.filter(
-        post_id__in=user_post_ids
-    ).exclude(user_id=user_id).select_related('user', 'post')
-    for fav in favorites:
-        notifications.append({
-            'actor': fav.user,
-            'post': fav.post,
-            'notification_type': 'favorite',
-            'created_at': fav.created_at,
-        })
-
-    # 3. 评论记录
-    comments = models.Comment.objects.filter(
-        post_id__in=user_post_ids
-    ).exclude(user_id=user_id).select_related('user', 'post')
-    for comment in comments:
-        notifications.append({
-            'actor': comment.user,
-            'post': comment.post,
-            'notification_type': 'comment',
-            'created_at': comment.create_time,
-        })
-
-    # 按时间倒序排列
-    notifications.sort(key=lambda x: x['created_at'], reverse=True)
-
-    # 使用自定义分页
     from app01.utils.pagination import Pagination
 
-    class FakeQuerySet:
-        def __init__(self, items):
-            self._items = items
-        def __iter__(self):
-            return iter(self._items)
-        def __len__(self):
-            return len(self._items)
-        def count(self):
-            return len(self._items)
-        def __getitem__(self, key):
-            return self._items[key]
-
-    fake_qs = FakeQuerySet(notifications)
-    page_object = Pagination(request, fake_qs, page_size=10)
+    page_object = Pagination(request, queryset, page_size=10)
 
     context = {
         'notifications': page_object.queryset,
         'page_string': page_object.html(),
-        'unread_count': len(notifications),
+        'unread_count': models.Notification.objects.filter(
+            recipient_id=user_id, is_read=False
+        ).count(),
         'title': '消息通知',
     }
     return render(request, 'notifications.html', context)
@@ -1152,10 +1095,107 @@ def user_search(request):
     }
     return render(request, 'user_search.html', context)
 
-    # 处理POST提交（含文件上传）
-    form = GameModelForm(data=request.POST, files=request.FILES)  # 注意必须传入files参数
-    if form.is_valid():
-        form.save()  # 自动保存图片到 MEDIA_ROOT/game_images/
-        return redirect('/ratings/')  # 跳转到游戏评分页面
 
-    return render(request, 'game_add.html', {'form': form})
+from django.views.decorators.csrf import csrf_exempt
+
+
+def ai_chat_page(request):
+    """AI 游戏助手页面"""
+    context = {
+        'title': 'AI 游戏助手',
+    }
+    return render(request, 'ai_chat.html', context)
+
+
+@csrf_exempt
+def ai_chat_api(request):
+    """AI 助手 API - 调用 DeepSeek 接口"""
+    if request.method != 'POST':
+        return JsonResponse({'error': '仅支持 POST 请求'}, status=405)
+
+    import json
+    from django.conf import settings
+
+    try:
+        data = json.loads(request.body)
+        user_message = data.get('message', '').strip()
+        history = data.get('history', [])
+    except Exception:
+        return JsonResponse({'error': '请求数据格式错误'}, status=400)
+
+    if not user_message:
+        return JsonResponse({'error': '消息不能为空'}, status=400)
+
+    api_key = getattr(settings, 'DEEPSEEK_API_KEY', '')
+    if not api_key:
+        return JsonResponse({'error': 'AI 服务未配置，请联系管理员'}, status=503)
+
+    system_prompt = """你是一个专业的游戏论坛AI助手，名字叫"游灵"。你的特点：
+1. 专注回答游戏相关问题（游戏推荐、攻略、评测、发售日期、配置要求等）
+2. 回答简洁有料，不超过200字，必要时可以分点
+3. 用中文回答，语气友好自然，像朋友聊天一样
+4. 如果问题与游戏无关，礼貌地引导回游戏话题
+5. 可以适当使用emoji增加趣味性"""
+
+    messages = [{'role': 'system', 'content': system_prompt}]
+
+    for msg in history[-10:]:
+        role = msg.get('role', 'user')
+        content = msg.get('content', '')
+        if content:
+            messages.append({'role': role, 'content': content})
+
+    messages.append({'role': 'user', 'content': user_message})
+
+    try:
+        import urllib.request
+        import ssl
+
+        req_data = json.dumps({
+            'model': getattr(settings, 'DEEPSEEK_MODEL', 'deepseek-chat'),
+            'messages': messages,
+            'max_tokens': 1024,
+            'temperature': 0.7,
+        }).encode('utf-8')
+
+        base_url = getattr(settings, 'DEEPSEEK_API_URL', 'https://api.deepseek.com').rstrip('/')
+        req = urllib.request.Request(
+            base_url + '/chat/completions',
+            data=req_data,
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {api_key}',
+            },
+            method='POST',
+        )
+
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+            result = json.loads(resp.read().decode('utf-8'))
+
+        ai_reply = result['choices'][0]['message']['content']
+        return JsonResponse({'reply': ai_reply})
+
+    except urllib.error.HTTPError as e:
+        err_body = ''
+        try:
+            err_body = e.read().decode('utf-8', errors='ignore')
+        except Exception:
+            pass
+        if e.code == 401:
+            return JsonResponse({'error': 'API Key 无效或已过期，请检查配置'}, status=503)
+        elif e.code == 402:
+            return JsonResponse({'error': 'API 余额不足，请联系管理员充值'}, status=503)
+        elif e.code == 429:
+            return JsonResponse({'error': '请求太频繁，请稍后再试'}, status=429)
+        else:
+            return JsonResponse({'error': f'AI 服务错误({e.code}): {err_body[:200]}'}, status=502)
+    except Exception as e:
+        err_msg = str(e)
+        if 'connection' in err_msg.lower() or 'timeout' in err_msg.lower():
+            return JsonResponse({'error': '无法连接到 AI 服务，请检查网络'}, status=502)
+        else:
+            return JsonResponse({'error': f'请求失败: {err_msg}'}, status=500)

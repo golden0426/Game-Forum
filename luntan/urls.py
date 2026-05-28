@@ -115,4 +115,7 @@ urlpatterns = [
     path('user/favorites/', views.favorites_list, name='favorites_list'),
     # 通知功能
     path('user/notifications/', views.notifications_list, name='notifications_list'),
+    # AI 游戏助手
+    path('ai/chat/', views.ai_chat_page, name='ai_chat'),
+    path('ai/chat/api/', views.ai_chat_api, name='ai_chat_api'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -161,6 +161,10 @@
         font-weight: 600;
     }
 
+    .notification-item.read {
+        background: #f8f9fa;
+    }
+
     .notification-type-icon {
         width: 48px;
         height: 48px;
@@ -384,7 +388,7 @@
     {% if notifications %}
     <div class="notification-list">
         {% for item in notifications %}
-        <div class="notification-item unread" data-type="{{ item.notification_type }}">
+        <div class="notification-item {% if not item.is_read %}unread{% else %}read{% endif %}" data-type="{{ item.notification_type }}">
             <div class="notification-type-icon type-{{ item.notification_type }}">
                 {% if item.notification_type == 'like' %}
                 <i class="fa fa-thumbs-up"></i>

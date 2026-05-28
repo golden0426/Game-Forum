@@ -163,6 +163,7 @@ class PostFavorite(models.Model):
         unique_together = ('user', 'post')
 
 
+
 class Notification(models.Model):
     """通知消息模型"""
     NOTIFICATION_TYPES = (

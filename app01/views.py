@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.db.models import Avg, Count, OuterRef, Subquery
 from decimal import Decimal
 from django.db.models import Count, F
+from django.views.decorators.csrf import csrf_exempt
 
 class LoginForm(BootStrapForm):  # 用Form和ModelForm差别不大
     '''form'''
@@ -541,6 +542,8 @@ def change_password(request, nid):
 def user_delete(request, nid):
     '''删除用户'''
     models.UserInfo.objects.filter(id=nid).delete()
+    if request.session.get('info') and request.session['info'].get('id') == nid:
+        request.session.flush()
     return redirect('/user/list/')
 
 
@@ -1030,6 +1033,47 @@ def notifications_list(request):
     return render(request, 'notifications.html', context)
 
 
+@csrf_exempt
+def notification_read(request):
+    """标记单条通知为已读"""
+    if request.method != 'POST':
+        return JsonResponse({'error': '仅支持 POST 请求'}, status=405)
+    if not request.session.get('info'):
+        return JsonResponse({'error': '未登录'}, status=401)
+    import json
+    try:
+        data = json.loads(request.body)
+        nid = data.get('id')
+    except Exception:
+        return JsonResponse({'error': '参数错误'}, status=400)
+    if not nid:
+        return JsonResponse({'error': '缺少通知ID'}, status=400)
+    user_id = request.session['info']['id']
+    updated = models.Notification.objects.filter(
+        id=nid, recipient_id=user_id, is_read=False
+    ).update(is_read=True)
+    if updated == 0:
+        return JsonResponse({'error': '通知不存在或已读'}, status=404)
+    unread_count = models.Notification.objects.filter(
+        recipient_id=user_id, is_read=False
+    ).count()
+    return JsonResponse({'success': True, 'unread_count': unread_count})
+
+
+@csrf_exempt
+def notification_read_all(request):
+    """标记所有通知为已读"""
+    if request.method != 'POST':
+        return JsonResponse({'error': '仅支持 POST 请求'}, status=405)
+    if not request.session.get('info'):
+        return JsonResponse({'error': '未登录'}, status=401)
+    user_id = request.session['info']['id']
+    updated = models.Notification.objects.filter(
+        recipient_id=user_id, is_read=False
+    ).update(is_read=True)
+    return JsonResponse({'success': True, 'updated_count': updated, 'unread_count': 0})
+
+
 def followers_list(request, user_id):
     """粉丝列表"""
     user = get_object_or_404(models.UserInfo, id=user_id)
@@ -1096,13 +1140,35 @@ def user_search(request):
     return render(request, 'user_search.html', context)
 
 
-from django.views.decorators.csrf import csrf_exempt
-
-
 def ai_chat_page(request):
     """AI 游戏助手页面"""
+    sessions = []
+    if request.session.get('info'):
+        user_id = request.session['info']['id']
+        # 查询每个会话的最新消息作为摘要
+        from django.db.models import Max
+        session_records = models.AIChatRecord.objects.filter(
+            user_id=user_id
+        ).values('session_id').annotate(
+            last_time=Max('created_at'),
+            msg_count=Count('id')
+        ).order_by('-last_time')[:20]
+
+        for sr in session_records:
+            sid = sr['session_id']
+            first_msg = models.AIChatRecord.objects.filter(
+                session_id=sid, role='user'
+            ).first()
+            sessions.append({
+                'session_id': sid,
+                'title': first_msg.content[:30] if first_msg else '新对话',
+                'time': sr['last_time'],
+                'count': sr['msg_count'],
+            })
+
     context = {
         'title': 'AI 游戏助手',
+        'sessions': sessions,
     }
     return render(request, 'ai_chat.html', context)
 
@@ -1125,6 +1191,10 @@ def ai_chat_api(request):
 
     if not user_message:
         return JsonResponse({'error': '消息不能为空'}, status=400)
+
+    if not request.session.get('info'):
+        return JsonResponse({'error': '请先登录'}, status=401)
+    user_id = request.session['info']['id']
 
     api_key = getattr(settings, 'DEEPSEEK_API_KEY', '')
     if not api_key:
@@ -1177,7 +1247,25 @@ def ai_chat_api(request):
             result = json.loads(resp.read().decode('utf-8'))
 
         ai_reply = result['choices'][0]['message']['content']
-        return JsonResponse({'reply': ai_reply})
+
+        # 保存聊天记录到数据库
+        session_id = data.get('session_id', '')
+        if not session_id:
+            import uuid
+            session_id = uuid.uuid4().hex[:16]
+        models.AIChatRecord.objects.create(
+            user_id=user_id,
+            session_id=session_id,
+            role='user',
+            content=user_message,
+        )
+        models.AIChatRecord.objects.create(
+            user_id=user_id,
+            session_id=session_id,
+            role='assistant',
+            content=ai_reply,
+        )
+        return JsonResponse({'reply': ai_reply, 'session_id': session_id})
 
     except urllib.error.HTTPError as e:
         err_body = ''
@@ -1199,3 +1287,49 @@ def ai_chat_api(request):
             return JsonResponse({'error': '无法连接到 AI 服务，请检查网络'}, status=502)
         else:
             return JsonResponse({'error': f'请求失败: {err_msg}'}, status=500)
+
+
+@csrf_exempt
+def ai_chat_history(request):
+    """加载指定会话的聊天记录"""
+    if request.method != 'GET':
+        return JsonResponse({'error': '仅支持 GET 请求'}, status=405)
+    if not request.session.get('info'):
+        return JsonResponse({'error': '请先登录'}, status=401)
+    session_id = request.GET.get('session_id', '').strip()
+    if not session_id:
+        return JsonResponse({'error': '缺少 session_id'}, status=400)
+    user_id = request.session['info']['id']
+    records = models.AIChatRecord.objects.filter(
+        user_id=user_id, session_id=session_id
+    ).order_by('created_at')
+    messages = []
+    for r in records:
+        messages.append({
+            'role': r.role,
+            'content': r.content,
+            'time': r.created_at.strftime('%Y-%m-%d %H:%M'),
+        })
+    return JsonResponse({'messages': messages, 'session_id': session_id})
+
+
+@csrf_exempt
+def ai_chat_delete_session(request):
+    """删除某个会话的所有聊天记录"""
+    if request.method != 'POST':
+        return JsonResponse({'error': '仅支持 POST 请求'}, status=405)
+    if not request.session.get('info'):
+        return JsonResponse({'error': '请先登录'}, status=401)
+    import json
+    try:
+        data = json.loads(request.body)
+        session_id = data.get('session_id', '').strip()
+    except Exception:
+        return JsonResponse({'error': '参数错误'}, status=400)
+    if not session_id:
+        return JsonResponse({'error': '缺少 session_id'}, status=400)
+    user_id = request.session['info']['id']
+    deleted, _ = models.AIChatRecord.objects.filter(
+        user_id=user_id, session_id=session_id
+    ).delete()
+    return JsonResponse({'success': True, 'deleted_count': deleted})

@@ -82,6 +82,32 @@
         50% { opacity: 0.5; }
     }
 
+    .mark-all-read-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 18px;
+        border: none;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-left: 12px;
+        white-space: nowrap;
+    }
+
+    .mark-all-read-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+    }
+
+    .mark-all-read-btn:active {
+        transform: translateY(0);
+    }
+
     .filter-tabs {
         display: flex;
         gap: 10px;
@@ -367,6 +393,9 @@
         </div>
         {% if unread_count > 0 %}
         <div class="unread-badge">{{ unread_count }}</div>
+        <button class="mark-all-read-btn" id="markAllReadBtn">
+            <i class="fa fa-check-double"></i> 全部已读
+        </button>
         {% endif %}
     </div>
 
@@ -388,7 +417,7 @@
     {% if notifications %}
     <div class="notification-list">
         {% for item in notifications %}
-        <div class="notification-item {% if not item.is_read %}unread{% else %}read{% endif %}" data-type="{{ item.notification_type }}">
+        <div class="notification-item {% if not item.is_read %}unread{% else %}read{% endif %}" data-id="{{ item.id }}" data-type="{{ item.notification_type }}">
             <div class="notification-type-icon type-{{ item.notification_type }}">
                 {% if item.notification_type == 'like' %}
                 <i class="fa fa-thumbs-up"></i>
@@ -440,6 +469,51 @@
 {% block extra_js %}
 <script>
 $(document).ready(function() {
+    function updateUnreadBadge(count) {
+        var $badge = $('.unread-badge');
+        if (count > 0) {
+            $badge.text(count);
+        } else {
+            $badge.remove();
+            $('#markAllReadBtn').remove();
+        }
+    }
+
+    $('.notification-item.unread').on('click', function() {
+        var $item = $(this);
+        var nid = $item.attr('data-id');
+        if (!nid || $item.hasClass('read')) return;
+        fetch('/notification/read/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: nid })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.success) {
+                $item.removeClass('unread').addClass('read');
+                updateUnreadBadge(data.unread_count);
+            }
+        });
+    });
+
+    $('#markAllReadBtn').on('click', function(e) {
+        e.stopPropagation();
+        var $btn = $(this);
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> 处理中...');
+        fetch('/notification/read/all/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data.success) {
+                $('.notification-item.unread').removeClass('unread').addClass('read');
+                updateUnreadBadge(0);
+            }
+        });
+    });
+
     $('.filter-tab').on('click', function() {
         var type = $(this).attr('data-type');
 

@@ -115,7 +115,11 @@ urlpatterns = [
     path('user/favorites/', views.favorites_list, name='favorites_list'),
     # 通知功能
     path('user/notifications/', views.notifications_list, name='notifications_list'),
+    path('notification/read/', views.notification_read, name='notification_read'),
+    path('notification/read/all/', views.notification_read_all, name='notification_read_all'),
     # AI 游戏助手
     path('ai/chat/', views.ai_chat_page, name='ai_chat'),
     path('ai/chat/api/', views.ai_chat_api, name='ai_chat_api'),
+    path('ai/chat/history/', views.ai_chat_history, name='ai_chat_history'),
+    path('ai/chat/delete-session/', views.ai_chat_delete_session, name='ai_chat_delete_session'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

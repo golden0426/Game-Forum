@@ -5,6 +5,32 @@
     账户设置
 {% endblock %}
 
+{% block extra_js %}
+<script>
+$('#deleteAccountBtn').on('click', function() {
+    if (!confirm('确定要注销账户吗？此操作不可恢复！')) {
+        return;
+    }
+    if (!confirm('再次确认：注销后所有数据将被永久删除，确定继续吗？')) {
+        return;
+    }
+    var userId = {{ request.session.info.id }};
+    $.ajax({
+        url: '/user/' + userId + '/delete/',
+        type: 'POST',
+        data: { csrfmiddlewaretoken: '{{ csrf_token }}' },
+        success: function() {
+            alert('账户已注销');
+            window.location.href = '/';
+        },
+        error: function() {
+            alert('注销失败，请稍后重试');
+        }
+    });
+});
+</script>
+{% endblock %}
+
 {% block extra_css %}
 <style>
     body {
@@ -321,7 +347,7 @@
                 <i class="fa fa-cog" aria-hidden="true"></i> 账户操作
             </h3>
             <div class="action-buttons">
-                <button class="btn btn-danger">
+                <button class="btn btn-danger" id="deleteAccountBtn">
                     <i class="fa fa-trash" aria-hidden="true"></i> 注销账户
                 </button>
             </div>

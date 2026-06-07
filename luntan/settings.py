@@ -64,6 +64,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.media",
+                "app01.context_processors.unread_notification_count",
             ],
         },
     },
@@ -82,7 +83,8 @@ DATABASES = {
         'USER': 'root',
         'PASSWORD': '20040426',
         'HOST': '127.0.0.1',
-        'POST': 3306,
+        'PORT': 3306,
+        'OPTIONS': {'charset': 'utf8mb4'},
     }
 }
 

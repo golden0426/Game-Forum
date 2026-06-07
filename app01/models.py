@@ -189,6 +189,24 @@ class Notification(models.Model):
         ordering = ['-created_at']
 
 
+class AIChatRecord(models.Model):
+    """AI 聊天记录模型"""
+    ROLE_CHOICES = (('user', '用户'), ('assistant', '助手'))
+
+    user = models.ForeignKey(UserInfo, on_delete=models.CASCADE, related_name='ai_chats',
+                             verbose_name='用户')
+    session_id = models.CharField(max_length=64, db_index=True, verbose_name='会话ID')
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, verbose_name='角色')
+    content = models.TextField(verbose_name='消息内容')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
+
+    class Meta:
+        verbose_name = 'AI聊天记录'
+        verbose_name_plural = verbose_name
+        ordering = ['created_at']
+        index_together = [['user', 'session_id']]
+
+
 # 修改：游戏评分模型 - 改为关联Game模型
 class GameRating(models.Model):
     user = models.ForeignKey(UserInfo, on_delete=models.CASCADE)
